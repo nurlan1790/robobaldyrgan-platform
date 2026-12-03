@@ -38,7 +38,7 @@
     <div class="game-layout">
       <div class="panel">
         <div class="table-scene"><div class="guests" id="guests"></div></div>
-        <p class="muted center" id="note" style="font-weight:800;margin:10px 0 0">Балдырған-бот сенің ережеңді күтіп тұр…</p>
+        <p class="muted center" id="note" aria-live="polite" style="font-weight:800;margin:10px 0 0">Балдырған-бот сенің ережеңді күтіп тұр…</p>
       </div>
       <div class="panel">
         <div class="task-box" id="task"></div>
@@ -87,20 +87,20 @@
         </div>`).join("");
     }
 
-    function sel(id, opts) { return `<select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>`; }
+    function sel(id, opts, label = "Таңдау") { return `<select id="${id}" aria-label="${label}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>`; }
     function buildRules() {
       const r = RB.$("#rules");
       if (level === 1) {
         r.innerHTML = `
-          <div class="rule"><span class="kw">ЕГЕР</span> кесе ${sel("c1", [["", "— таңда —"], ["empty", "бос"], ["full", "толы"]])} болса <span class="kw">ОНДА</span> ${sel("a1", [["", "— таңда —"], ["pour", "шай құй ☕"], ["skip", "келесіге өт ➜"]])}</div>
-          <div class="rule else"><span class="kw">ӘЙТПЕСЕ</span> ${sel("a2", [["", "— таңда —"], ["pour", "шай құй ☕"], ["skip", "келесіге өт ➜"]])}</div>`;
+          <div class="rule"><span class="kw">ЕГЕР</span> кесе ${sel("c1", [["", "— таңда —"], ["empty", "бос"], ["full", "толы"]], "Кесенің күйі")} болса <span class="kw">ОНДА</span> ${sel("a1", [["", "— таңда —"], ["pour", "шай құй ☕"], ["skip", "келесіге өт ➜"]], "Шарт орындалса не істейді")}</div>
+          <div class="rule else"><span class="kw">ӘЙТПЕСЕ</span> ${sel("a2", [["", "— таңда —"], ["pour", "шай құй ☕"], ["skip", "келесіге өт ➜"]], "Әйтпесе не істейді")}</div>`;
       } else if (level === 2) {
         r.innerHTML = `
-          <div class="rule"><span class="kw">1-айналым</span> ЕГЕР қонақ ${sel("c1", [["", "— таңда —"], ["elder", "үлкен кісі 👑"], ["child", "бала"], ["any", "кез келген адам"]])} болса <span class="kw">ОНДА</span> шай құй ☕</div>
+          <div class="rule"><span class="kw">1-айналым</span> ЕГЕР қонақ ${sel("c1", [["", "— таңда —"], ["elder", "үлкен кісі 👑"], ["child", "бала"], ["any", "кез келген адам"]], "Бірінші айналымда кімге құяды")} болса <span class="kw">ОНДА</span> шай құй ☕</div>
           <div class="rule else"><span class="kw">2-айналым</span> қалған барлық қонаққа шай құй ☕</div>`;
       } else {
         r.innerHTML = `
-          <div class="rule"><span class="kw">ЕГЕР</span> кесе бос ${sel("op", [["", "— таңда —"], ["and", "ЖӘНЕ"], ["or", "НЕМЕСЕ"]])} қонақ ${sel("c2", [["", "— таңда —"], ["nothanks", "«рахмет» демесе"], ["thanks", "«рахмет» десе"]])} <span class="kw">ОНДА</span> шай құй ☕</div>
+          <div class="rule"><span class="kw">ЕГЕР</span> кесе бос ${sel("op", [["", "— таңда —"], ["and", "ЖӘНЕ"], ["or", "НЕМЕСЕ"]], "Логикалық байланыс")} қонақ ${sel("c2", [["", "— таңда —"], ["nothanks", "«рахмет» демесе"], ["thanks", "«рахмет» десе"]], "Екінші шарт")} <span class="kw">ОНДА</span> шай құй ☕</div>
           <div class="rule else"><span class="kw">ӘЙТПЕСЕ</span> келесіге өт ➜</div>`;
       }
     }

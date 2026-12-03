@@ -16,7 +16,7 @@
     .card-step.used { opacity: .3; pointer-events: none; }
     .card-step .em { font-size: 1.5rem; }
     .slots { display: grid; gap: 8px; }
-    .slot { display: flex; align-items: center; gap: 10px; background: #f2f5fb; border: 3px dashed #cfd8ea; border-radius: 14px; padding: 8px 12px; min-height: 52px; font-weight: 900; cursor: pointer; }
+    .slot { width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; background: #f2f5fb; border: 3px dashed #cfd8ea; border-radius: 14px; padding: 8px 12px; min-height: 52px; font-weight: 900; cursor: pointer; }
     .slot .num { width: 32px; height: 32px; border-radius: 50%; background: var(--sky); color: #fff; display: grid; place-items: center; flex: none; }
     .slot.filled { background: #fff; border-style: solid; border-color: var(--gold); }
     .slot.ok { border-color: var(--green); background: #eefbe8; }
@@ -75,7 +75,7 @@
             <g id="robotHelper" transform="translate(236 128) scale(.32)"></g>
           </svg>
         </div>
-        <p class="muted center" id="stageNote" style="font-weight:800;margin:10px 0 0">Балдырған-бот сенің нұсқауыңды күтіп тұр…</p>
+        <p class="muted center" id="stageNote" aria-live="polite" style="font-weight:800;margin:10px 0 0">Балдырған-бот сенің нұсқауыңды күтіп тұр…</p>
       </div>
 
       <div class="panel" id="buildPanel">
@@ -159,7 +159,7 @@
       RB.$$("#cards .card-step").forEach((b) => (b.onclick = () => { if (busy) return; chosen.push(b.dataset.id); RB.sound("click"); render(); }));
       RB.$("#slots").innerHTML = L.order.map((_, i) => {
         const id = chosen[i];
-        return `<div class="slot ${id ? "filled" : ""}" data-i="${i}"><span class="num">${i + 1}</span>${id ? STEPS[id].em + " " + STEPS[id].name : '<span class="muted">…</span>'}</div>`;
+        return `<button class="slot ${id ? "filled" : ""}" data-i="${i}" aria-label="${i + 1}-қадам: ${id ? STEPS[id].name + ", өшіру үшін бас" : "бос"}"><span class="num">${i + 1}</span>${id ? STEPS[id].em + " " + STEPS[id].name : '<span class="muted">…</span>'}</button>`;
       }).join("");
       RB.$$("#slots .slot").forEach((s) => (s.onclick = () => { if (busy) return; const i = +s.dataset.i; if (chosen[i]) { chosen.splice(i, 1); RB.sound("click"); render(); } }));
     }
@@ -226,7 +226,12 @@
             <rect x="128" y="282" width="44" height="14" rx="4" fill="#e5484d"/><text x="150" y="276" text-anchor="middle" font-size="14" font-weight="900" fill="#7a4419">ЕСІК</text>
             <text x="150" y="70" text-anchor="middle" font-size="22">⬆</text>
           </svg>`;
-          RB.$$(".zone", box).forEach((z) => (z.onclick = () => answer(z.dataset.z === Q.answer)));
+          const ZN = { tor: "Төр", right: "Оң жақ", door: "Есік алды", left: "Сол жақ" };
+          RB.$$(".zone", box).forEach((z) => {
+            z.setAttribute("tabindex", "0"); z.setAttribute("role", "button"); z.setAttribute("aria-label", ZN[z.dataset.z]);
+            z.onclick = () => answer(z.dataset.z === Q.answer);
+            z.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); z.onclick(); } };
+          });
         } else {
           box.innerHTML = `<h3>❓ ${q + 1}/${QS.length}. ${Q.text}</h3>` +
             Q.opts.map((o, i) => `<button class="btn ghost quiz-opt" data-i="${i}">${o}</button>`).join("");

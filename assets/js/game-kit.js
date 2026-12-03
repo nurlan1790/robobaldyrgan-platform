@@ -24,6 +24,8 @@
       b.className = "level-dot" + (done ? " done" : "") + (i === current ? " current" : "") + (unlocked ? "" : " locked");
       b.textContent = unlocked ? i : "🔒";
       b.title = done ? `${i}-деңгей: ${"⭐".repeat(prog[i])}` : `${i}-деңгей`;
+      b.setAttribute("aria-label", `${i}-деңгей` + (done ? `, ${prog[i]} жұлдыз` : unlocked ? "" : ", жабық"));
+      if (i === current) b.setAttribute("aria-current", "step");
       b.onclick = () => {
         if (!unlocked) { RB.toast("Алдымен алдыңғы деңгейді өт! 🔒"); RB.sound("fail"); return; }
         RB.sound("click"); onSelect(i);
@@ -60,6 +62,8 @@
       el.innerHTML = "";
       el.style.gridTemplateColumns = `repeat(${this.w}, 1fr)`;
       el.style.aspectRatio = `${this.w} / ${this.h}`;
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", `Ойын алаңы: ${this.w} баған, ${this.h} жол`);
       this.cells = [];
       for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
         const c = document.createElement("div");
@@ -115,7 +119,7 @@
     }
     blockHtml(id, extra = "") {
       const c = this.o.commands[id];
-      return `<button class="block ${c.cls}" data-id="${id}" ${extra}><span class="ar">${c.icon}</span>${c.label}</button>`;
+      return `<button class="block ${c.cls}" data-id="${id}" ${extra} aria-label="${c.label} блогын қосу"><span class="ar" aria-hidden="true">${c.icon}</span>${c.label}</button>`;
     }
     buildPalette(ids) {
       const p = this.o.palette;
@@ -152,7 +156,7 @@
           const c = id === "loop"
             ? { cls: "b-loop", icon: "🔁", label: `×${this.loopCount}` }
             : this.o.commands[id];
-          return `<button class="block ${c.cls}" data-i="${i}" title="Өшіру үшін бас"><span class="ar">${c.icon}</span>${c.label}<span class="x">✕</span></button>`;
+          return `<button class="block ${c.cls}" data-i="${i}" title="Өшіру үшін бас" aria-label="${c.label} — өшіру"><span class="ar" aria-hidden="true">${c.icon}</span>${c.label}<span class="x">✕</span></button>`;
         }).join("");
         el.querySelectorAll(".block").forEach((b) => (b.onclick = () => this.remove(where, +b.dataset.i)));
       };
@@ -160,8 +164,9 @@
       if (this.o.loop) {
         draw(this.o.loop.body, this.loopBody, "loop");
         this.o.loop.countEl.textContent = this.loopCount;
-        this.o.loop.box.style.outline = this.target === "loop" ? "4px solid #2ea7e0" : "none";
-        this.o.main.style.outline = this.target === "main" ? "4px solid #2ea7e0" : "none";
+        const loopOn = !this.o.loop.box.classList.contains("hidden");
+        this.o.loop.box.style.outline = loopOn && this.target === "loop" ? "4px solid #0e6fa8" : "none";
+        this.o.main.style.outline = loopOn && this.target === "main" ? "4px solid #0e6fa8" : "none";
       }
       if (this.o.onChange) this.o.onChange();
     }

@@ -13,7 +13,7 @@
     .motif-btn svg { width: 100%; height: 48px; }
     .motif-btn.on { border-color: var(--red); background: #fff1f1; }
     .param { display: grid; grid-template-columns: 140px 1fr 56px; gap: 10px; align-items: center; margin: 8px 0; font-weight: 800; }
-    .param input[type=range] { width: 100%; accent-color: var(--red); }
+    .param input[type=range] { width: 100%; height: 44px; accent-color: var(--red); cursor: pointer; }
     .param output { background: var(--gold); border-radius: 10px; text-align: center; font-weight: 900; padding: 2px 0; }
     .code-view { background: #1e2a4a; color: #fff; border-radius: 16px; padding: 12px 16px; font-weight: 800; line-height: 1.9; margin-top: 10px; }
     .code-view .k { background: var(--gold-dark); padding: 2px 8px; border-radius: 8px; }
@@ -21,7 +21,7 @@
     .code-view .t { background: var(--purple); padding: 2px 8px; border-radius: 8px; }
     .code-view .in { margin-left: 26px; display: block; }
     .colors { display: flex; gap: 8px; flex-wrap: wrap; }
-    .sw { width: 36px; height: 36px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 2px #cbd5e1; cursor: pointer; }
+    .sw { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 2px #cbd5e1; cursor: pointer; }
     .sw.on { box-shadow: 0 0 0 4px var(--navy); }
     @media (max-width: 520px) { .param { grid-template-columns: 110px 1fr 48px; } }
   </style>
@@ -37,7 +37,7 @@
     <div class="value-banner"><span class="ico">🎨</span><span>Құндылық: <b>ұлттық өнерге құрмет</b>. Шеберлеріміз қошқар мүйіз, түйе табан, құс қанаты өрнектерін қайталап, бұрып, керемет ою жасаған. Бұл — нағыз алгоритм!</span></div>
     <div class="game-layout">
       <div class="panel">
-        <div class="canvas-wrap"><svg id="art" viewBox="-150 -150 300 300"></svg></div>
+        <div class="canvas-wrap"><svg id="art" viewBox="-150 -150 300 300" role="img" aria-label="Сен жасаған ою-өрнек"></svg></div>
         <div class="controls">
           <button class="btn green" id="draw">▶ Робот, сал!</button>
           <button class="btn sky" id="check">✔ Тексер</button>
@@ -84,7 +84,8 @@
     $("motifs").innerHTML = Object.entries(MOTIFS).map(([k, m]) =>
       `<button class="motif-btn" data-m="${k}"><svg viewBox="-30 -50 60 56">${m.svg("#e5484d")}</svg>${m.name}</button>`).join("");
     RB.$$(".motif-btn").forEach((b) => (b.onclick = () => { motif = b.dataset.m; RB.sound("click"); update(); }));
-    $("colors").innerHTML = PALETTE.map((c) => `<span class="sw" data-c="${c}" style="background:${c}"></span>`).join("");
+    const CNAMES = ["қызыл", "көк", "сары", "жасыл", "күлгін", "қара көк"];
+    $("colors").innerHTML = PALETTE.map((c, i) => `<button class="sw" data-c="${c}" style="background:${c}" aria-label="${CNAMES[i]} түс"></button>`).join("");
     RB.$$(".sw").forEach((s) => (s.onclick = () => {
       colors = [s.dataset.c, colors[0]]; RB.sound("click"); update();
     }));

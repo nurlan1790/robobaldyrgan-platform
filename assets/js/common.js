@@ -293,7 +293,7 @@
 
   RB.toast = function (msg, ms = 2600) {
     let t = RB.$(".toast");
-    if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
+    if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); document.body.appendChild(t); }
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(t._h);
@@ -301,6 +301,7 @@
   };
 
   RB.confetti = function (n = 70) {
+    try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
     const colors = ["#e5484d", "#ffc627", "#2ea7e0", "#6cc04a", "#8b5cf6"];
     for (let i = 0; i < n; i++) {
       const c = document.createElement("div");
@@ -320,9 +321,10 @@
     if (!bg) { bg = document.createElement("div"); bg.className = "modal-bg"; document.body.appendChild(bg); }
     const starHtml = stars === null ? "" :
       `<div class="big-stars">${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}</div>`;
-    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
-        <div class="modal-char">${RB.char(char)}</div>
-        <h2>${title}</h2>${starHtml}
+    const opener = document.activeElement;
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-char" aria-hidden="true">${RB.char(char)}</div>
+        <h2 id="modalTitle">${title}</h2>${stars === null ? "" : `<span class="sr-only">${stars} жұлдыз</span>`}${starHtml.replace('class="big-stars"', 'class="big-stars" aria-hidden="true"')}
         <p>${text}</p>
         ${proverb ? `<div class="proverb">📜 ${proverb}</div>` : ""}
         <div class="actions"></div></div>`;
@@ -331,10 +333,27 @@
       const btn = document.createElement("button");
       btn.className = "btn " + (b.cls || "");
       btn.textContent = b.label;
-      btn.onclick = () => { bg.classList.remove("open"); RB.sound("click"); b.onClick && b.onClick(); };
+      btn.onclick = () => { close(); RB.sound("click"); b.onClick && b.onClick(); };
       act.appendChild(btn);
     });
+    function close() {
+      bg.classList.remove("open");
+      document.removeEventListener("keydown", onKey);
+      if (opener && opener.focus && document.contains(opener)) opener.focus();
+    }
+    function onKey(e) {
+      const btns = Array.from(act.querySelectorAll("button"));
+      if (e.key === "Escape") { e.preventDefault(); btns[btns.length - 1].click(); }
+      if (e.key === "Tab") { // фокус терезе ішінде қалады
+        const i = btns.indexOf(document.activeElement);
+        e.preventDefault();
+        btns[(i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus();
+      }
+    }
+    document.addEventListener("keydown", onKey);
     bg.classList.add("open");
+    const primary = act.querySelector("button:last-child");
+    if (primary) setTimeout(() => primary.focus(), 50);
   };
 
   /* ---------------- Мәзір және төменгі бөлім ---------------- */
@@ -348,7 +367,7 @@
   ];
 
   function logoSvg() {
-    return `<svg class="logo-badge" viewBox="0 0 60 60" aria-hidden="true">
+    return `<svg class="logo-badge" viewBox="0 0 60 60" aria-hidden="true" focusable="false">
       <circle cx="30" cy="30" r="28" fill="#2ea7e0"/>
       <circle cx="30" cy="30" r="22" fill="#ffc627"/>
       <rect x="16" y="22" width="28" height="22" rx="9" fill="#eef8ff"/>
@@ -369,24 +388,26 @@
     if (!holder) return;
     const active = document.body.dataset.page || "";
     holder.outerHTML = `
+    <a class="skip-link" href="#main">Негізгі мазмұнға өту</a>
     <header class="site-header">
       <div class="oyu-strip" style="height:10px;background-size:26px 10px"></div>
       <div class="container nav">
         <a class="logo" href="${BASE}index.html">${logoSvg()}
           <span class="logo-text">Робо<b>Балдырған</b><small>Ұлттық құндылықтар әлемі</small></span></a>
-        <button class="menu-btn" aria-label="Мәзір">☰</button>
-        <nav class="nav-links">
-          ${NAV.map(([h, l]) => `<a href="${BASE}${h}" class="${active && h.startsWith(active) ? "active" : ""}">${l}</a>`).join("")}
+        <button class="menu-btn" aria-label="Мәзір" aria-expanded="false" aria-controls="navLinks">☰</button>
+        <nav class="nav-links" id="navLinks" aria-label="Негізгі мәзір">
+          ${NAV.map(([h, l]) => `<a href="${BASE}${h}" class="${active && h === active ? "active" : ""}" ${active && h === active ? 'aria-current="page"' : ""}>${l}</a>`).join("")}
         </nav>
-        <span class="stars-pill" title="Жинаған жұлдыздарың">⭐ <span id="starTotal">0</span></span>
-        <button class="sound-btn" aria-label="Дыбыс">${soundOn ? "🔊" : "🔇"}</button>
+        <span class="stars-pill" title="Жинаған жұлдыздарың" aria-label="Жинаған жұлдыздарың">⭐ <span id="starTotal">0</span></span>
+        <button class="sound-btn" aria-label="Дыбыс" aria-pressed="${soundOn}">${soundOn ? "🔊" : "🔇"}</button>
       </div>
     </header>`;
-    RB.$(".menu-btn").onclick = () => RB.$(".nav-links").classList.toggle("open");
+    RB.$(".menu-btn").onclick = (e) => { const o = RB.$(".nav-links").classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", o); };
     RB.$(".sound-btn").onclick = (e) => {
       soundOn = !soundOn;
       try { localStorage.setItem("rb_sound", soundOn ? "on" : "off"); } catch (er) {}
       e.currentTarget.textContent = soundOn ? "🔊" : "🔇";
+      e.currentTarget.setAttribute("aria-pressed", soundOn);
       RB.sound("click");
     };
     updateStarPill();
@@ -430,6 +451,8 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    const mainEl = document.querySelector("main") || document.querySelector("section");
+    if (mainEl && !document.getElementById("main")) { mainEl.id = "main"; mainEl.setAttribute("tabindex", "-1"); }
     buildHeader();
     buildFooter();
     renderChars();

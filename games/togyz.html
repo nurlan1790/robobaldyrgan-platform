@@ -59,7 +59,7 @@
             <li>Соңғы құмалақ қарсыластың отауына түсіп, ондағы сан <b>жұп</b> болса — бәрін қазаныңа ал!</li>
           </ol>
         </div>
-        <p id="qinfo" style="font-weight:900;margin:14px 0 4px"></p>
+        <p id="qinfo" aria-live="polite" style="font-weight:900;margin:14px 0 4px"></p>
         <div class="controls" id="ctrls"></div>
       </div>
     </div>
@@ -95,7 +95,7 @@
     function otauHtml(j) {
       const n = board[j];
       const dots = n <= 15 ? "<i></i>".repeat(n) : "<i></i>".repeat(12) + "…";
-      return `<div class="otau" data-j="${j}"><span class="cnt">${n}</span><span class="stones">${dots}</span><span class="lbl">${j < 9 ? j + 1 : j - 8}</span></div>`;
+      return `<button class="otau" data-j="${j}" aria-label="${j < 9 ? `Сенің ${j + 1}-отауың` : `Роботтың ${j - 8}-отауы`}: ${n} құмалақ"><span class="cnt" aria-hidden="true">${n}</span><span class="stones" aria-hidden="true">${dots}</span><span class="lbl" aria-hidden="true">${j < 9 ? j + 1 : j - 8}</span></button>`;
     }
     function draw() {
       const top = []; for (let j = 17; j >= 9; j--) top.push(otauHtml(j));
