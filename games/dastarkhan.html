@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дастарқан-бот — РобоБалдырған</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .table-scene { background: radial-gradient(ellipse at center 70%, #fff6e5 0 45%, #e5484d 46% 50%, #f3e2c0 51%); border-radius: var(--radius); padding: 20px 12px; }
+    .guests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .guest { background: rgba(255,255,255,.85); border-radius: 18px; padding: 8px; text-align: center; position: relative; border: 4px solid transparent; transition: border-color .2s, transform .2s; }
+    .guest.active { border-color: var(--sky); transform: translateY(-4px); }
+    .guest.happy { border-color: var(--green); }
+    .guest.sad { border-color: var(--red); }
+    .guest .who { height: 96px; display: flex; justify-content: center; }
+    .guest .who svg { height: 100%; width: auto; }
+    .guest .name { font-weight: 900; font-size: .9rem; }
+    .cup { width: 56px; margin: 4px auto 0; }
+    .bubble { position: absolute; top: 4px; right: 4px; background: var(--gold); border-radius: 12px; padding: 2px 8px; font-weight: 900; font-size: .78rem; }
+    .emo { position: absolute; top: 4px; left: 6px; font-size: 1.4rem; }
+    .rule { background: #eefbe8; border: 3px solid var(--green); border-radius: 16px; padding: 12px; margin-bottom: 10px; font-weight: 900; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .rule.else { background: #fff4d6; border-color: var(--gold); }
+    .rule .kw { background: var(--green-dark); color: #fff; padding: 4px 10px; border-radius: 10px; }
+    .rule.else .kw { background: var(--gold-dark); }
+    .rule select { font-family: inherit; font-weight: 800; font-size: 1rem; padding: 8px 10px; border-radius: 12px; border: 3px solid #cfd8ea; background: #fff; color: var(--navy); }
+    @media (max-width: 520px) { .guests { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body class="game-page" data-base="../">
+  <div id="site-header"></div>
+  <main class="container">
+    <div class="game-head">
+      <a class="back" href="../index.html#games">← Ойындар</a>
+      <h1>🍵 Дастарқан-бот</h1>
+      <div class="level-bar" id="levels"></div>
+    </div>
+    <div class="value-banner"><span class="ico">🍵</span><span>Құндылық: <b>қонақжайлық және үлкенді сыйлау</b>. Қазақ дастарқанында шайды алдымен үлкенге ұсынады, қонақтың көңілін табады.</span></div>
+    <div class="game-layout">
+      <div class="panel">
+        <div class="table-scene"><div class="guests" id="guests"></div></div>
+        <p class="muted center" id="note" style="font-weight:800;margin:10px 0 0">Балдырған-бот сенің ережеңді күтіп тұр…</p>
+      </div>
+      <div class="panel">
+        <div class="task-box" id="task"></div>
+        <h3>🧠 Роботтың ережесі</h3>
+        <div id="rules"></div>
+        <div class="controls">
+          <button class="btn green" id="run">▶ Бастау</button>
+          <button class="btn ghost" id="reset">↺ Басына</button>
+        </div>
+        <p class="limit-note">Робот әр қонақтың жанына барып, сенсорымен тексереді де, ережеге қарай әрекет етеді.</p>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/game-kit.js"></script>
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const NAMES = { ata: "Ата", aje: "Әже", ayaru: "Айару", erasyl: "Ерасыл" };
+    const ELDER = { ata: true, aje: true };
+    const LEVELS = [
+      { guests: [["ata", "empty"], ["ayaru", "full"], ["aje", "empty"], ["erasyl", "empty"], ["ata", "full"], ["ayaru", "empty"]],
+        task: "Әже: «Балам, роботқа ереже үйрет. Кесесі <b>бос</b> қонаққа шай құйсын, ал <b>толы</b> кесеге құймасын — әйтпесе шай төгіледі!»" },
+      { guests: [["ayaru", "empty"], ["ata", "empty"], ["erasyl", "empty"], ["aje", "empty"], ["ayaru", "empty"], ["ata", "empty"]],
+        task: "Ата: «Шайды кімге бірінші ұсынамыз?» Робот екі айналым жасайды. Бірінші айналымда кімге құятынын таңда." },
+      { guests: [["ata", "empty", true], ["erasyl", "empty"], ["aje", "full"], ["ayaru", "empty", true], ["ata", "empty"], ["aje", "empty"]],
+        task: "Кейбір қонақ кесесін қолымен жауып <b>«Рахмет!»</b> дейді — бұл «жетеді» деген белгі. Екі шартты біріктір: «ЖӘНЕ» немесе «НЕМЕСЕ»?" },
+    ];
+    let level = 1, running = false, guests = [];
+
+    const cupSvg = (state, spill) => `<svg class="cup" viewBox="0 0 60 44">
+      ${spill ? '<ellipse cx="30" cy="40" rx="28" ry="4" fill="#c56d1f" opacity=".7"/>' : ""}
+      <path d="M8 8 H52 L46 34 Q30 42 14 34 Z" fill="#fff" stroke="#2ea7e0" stroke-width="3"/>
+      ${state === "full" ? '<path d="M10 13 H50 L47 26 Q30 32 13 26 Z" fill="#c56d1f"/>' : ""}
+      <path d="M14 18 Q30 24 46 18" stroke="#2ea7e0" stroke-width="2" fill="none"/></svg>`;
+
+    function drawGuests() {
+      RB.$("#guests").innerHTML = guests.map((g, i) => `
+        <div class="guest ${g.cls || ""}" id="g${i}">
+          ${g.thanks ? '<span class="bubble">✋ Рахмет!</span>' : ""}
+          ${g.emo ? `<span class="emo">${g.emo}</span>` : ""}
+          <div class="who">${RB.char(g.who)}</div>
+          <div class="name">${NAMES[g.who]}${ELDER[g.who] ? " 👑" : ""}</div>
+          ${cupSvg(g.cup, g.spill)}
+        </div>`).join("");
+    }
+
+    function sel(id, opts) { return `<select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>`; }
+    function buildRules() {
+      const r = RB.$("#rules");
+      if (level === 1) {
+        r.innerHTML = `
+          <div class="rule"><span class="kw">ЕГЕР</span> кесе ${sel("c1", [["", "— таңда —"], ["empty", "бос"], ["full", "толы"]])} болса <span class="kw">ОНДА</span> ${sel("a1", [["", "— таңда —"], ["pour", "шай құй ☕"], ["skip", "келесіге өт ➜"]])}</div>
+          <div class="rule else"><span class="kw">ӘЙТПЕСЕ</span> ${sel("a2", [["", "— таңда —"], ["pour", "шай құй ☕"], ["skip", "келесіге өт ➜"]])}</div>`;
+      } else if (level === 2) {
+        r.innerHTML = `
+          <div class="rule"><span class="kw">1-айналым</span> ЕГЕР қонақ ${sel("c1", [["", "— таңда —"], ["elder", "үлкен кісі 👑"], ["child", "бала"], ["any", "кез келген адам"]])} болса <span class="kw">ОНДА</span> шай құй ☕</div>
+          <div class="rule else"><span class="kw">2-айналым</span> қалған барлық қонаққа шай құй ☕</div>`;
+      } else {
+        r.innerHTML = `
+          <div class="rule"><span class="kw">ЕГЕР</span> кесе бос ${sel("op", [["", "— таңда —"], ["and", "ЖӘНЕ"], ["or", "НЕМЕСЕ"]])} қонақ ${sel("c2", [["", "— таңда —"], ["nothanks", "«рахмет» демесе"], ["thanks", "«рахмет» десе"]])} <span class="kw">ОНДА</span> шай құй ☕</div>
+          <div class="rule else"><span class="kw">ӘЙТПЕСЕ</span> келесіге өт ➜</div>`;
+      }
+    }
+
+    function load(n) {
+      level = n; running = false;
+      RB.levelBar(RB.$("#levels"), "dastarkhan", LEVELS.length, level, load);
+      RB.task(RB.$("#task"), n === 2 ? "ata" : "aje", LEVELS[n - 1].task);
+      buildRules(); reset();
+    }
+    function reset() {
+      guests = LEVELS[level - 1].guests.map(([who, cup, thanks]) => ({ who, cup, thanks: !!thanks }));
+      drawGuests();
+      RB.$("#note").textContent = "Балдырған-бот сенің ережеңді күтіп тұр…";
+    }
+    const v = (id) => (RB.$("#" + id) || {}).value;
+
+    async function visit(i, pour) {
+      const g = guests[i];
+      RB.$$(".guest").forEach((e) => e.classList.remove("active"));
+      RB.$("#g" + i).classList.add("active");
+      RB.sound("step"); await RB.sleep(450);
+      let ok = true;
+      if (pour) {
+        if (g.cup === "full") { g.spill = true; g.cls = "sad"; g.emo = "😟"; ok = false; RB.$("#note").textContent = `${NAMES[g.who]}: «Ой, шай төгілді!»`; RB.sound("fail"); }
+        else if (g.thanks) { g.cls = "sad"; g.emo = "😕"; g.cup = "full"; ok = false; RB.$("#note").textContent = `${NAMES[g.who]}: «Мен "рахмет" дедім ғой…»`; RB.sound("fail"); }
+        else { g.cup = "full"; g.cls = "happy"; g.emo = "😊"; g.served = true; RB.sound("ok"); RB.$("#note").textContent = `${NAMES[g.who]}: «Рахмет, айналайын!»`; }
+      }
+      drawGuests(); RB.$("#g" + i).classList.add("active");
+      await RB.sleep(450);
+      return ok;
+    }
+
+    async function run() {
+      if (running) return;
+      reset();
+      let errors = 0, checks = [];
+      if (level === 1) {
+        const c1 = v("c1"), a1 = v("a1"), a2 = v("a2");
+        if (!c1 || !a1 || !a2) return RB.toast("Ереженің барлық бөлігін таңда 🧠");
+        running = true;
+        for (let i = 0; i < guests.length; i++) {
+          const pour = (guests[i].cup === c1 ? a1 : a2) === "pour";
+          if (!(await visit(i, pour))) errors++;
+        }
+        guests.forEach((g) => { if (g.cup === "empty") { g.cls = "sad"; g.emo = "😐"; errors++; } });
+      } else if (level === 2) {
+        const c1 = v("c1");
+        if (!c1) return RB.toast("Бірінші айналымда кімге құятынын таңда 👑");
+        running = true;
+        const first = (g) => c1 === "any" || (c1 === "elder" ? ELDER[g.who] : !ELDER[g.who]);
+        const order = [];
+        for (let i = 0; i < guests.length; i++) if (first(guests[i])) { await visit(i, true); order.push(i); }
+        for (let i = 0; i < guests.length; i++) if (!guests[i].served) { await visit(i, true); order.push(i); }
+        // Үлкендер бірінші қызмет алды ма?
+        const elderIdx = order.filter((i) => ELDER[guests[i].who]).map((i) => order.indexOf(i));
+        const childIdx = order.filter((i) => !ELDER[guests[i].who]).map((i) => order.indexOf(i));
+        if (Math.max(...elderIdx) > Math.min(...childIdx)) {
+          errors++;
+          guests.forEach((g) => { if (ELDER[g.who]) { g.emo = "🤔"; } });
+        }
+      } else {
+        const op = v("op"), c2 = v("c2");
+        if (!op || !c2) return RB.toast("«ЖӘНЕ / НЕМЕСЕ» және екінші шартты таңда 🧠");
+        running = true;
+        for (let i = 0; i < guests.length; i++) {
+          const g = guests[i];
+          const A = g.cup === "empty", B = c2 === "nothanks" ? !g.thanks : g.thanks;
+          const pour = op === "and" ? A && B : A || B;
+          if (!(await visit(i, pour))) errors++;
+        }
+        guests.forEach((g) => { if (g.cup === "empty" && !g.thanks) { g.cls = "sad"; g.emo = "😐"; errors++; } });
+      }
+      RB.$$(".guest").forEach((e) => e.classList.remove("active"));
+      drawGuests();
+      running = false;
+      if (errors === 0) {
+        const T = ["Тамаша! Робот кесесі бос қонаққа ғана шай құйды.",
+                   "Дұрыс! Шай алдымен үлкендерге ұсынылды. Бұл — құрмет белгісі.",
+                   "Керемет! Екі шартты «ЖӘНЕ» арқылы біріктірдің: кесе бос және қонақ «рахмет» демеген."];
+        const tries = (load.tries = (load.tries || {}))[level] = ((load.tries[level] || 0) + 1);
+        RB.finishLevel({ game: "dastarkhan", level, total: LEVELS.length, stars: tries === 1 ? 3 : tries === 2 ? 2 : 1, char: level === 2 ? "ata" : "aje",
+          text: T[level - 1], proverb: level === 2 ? "Үлкенге — құрмет, кішіге — ізет." : "Ас — адамның арқауы.",
+          onNext: () => load(level + 1), onRetry: reset });
+        load.tries[level] = 0;
+      } else {
+        load.tries = load.tries || {}; load.tries[level] = (load.tries[level] || 0) + 1;
+        RB.sound("fail");
+        const hint = level === 2
+          ? "Ата: «Балам, дастарқанда шайды алдымен үлкенге ұсынады.» Ережені өзгертіп көр."
+          : level === 3 ? "Екі шарт бірдей орындалуы керек пе, әлде біреуі жеткілікті ме? Ойлан!"
+          : "Кейбір қонақтың көңілі толмады. Ережені тексер: толы кесеге құйсаң — төгіледі, бос кесені өткізіп жіберсең — қонақ шайсыз қалады.";
+        RB.modal({ title: "Тағы бір рет көрейік", text: hint, char: level === 2 ? "ata" : "aje", buttons: [{ label: "Түзетемін", cls: "green", onClick: reset }] });
+      }
+    }
+    RB.$("#run").onclick = run;
+    RB.$("#reset").onclick = () => !running && reset();
+    load(1);
+  });
+  </script>
+</body>
+</html>

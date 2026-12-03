@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Бәйге жолы — РобоБалдырған</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="game-page" data-base="../">
+  <div id="site-header"></div>
+  <main class="container">
+    <div class="game-head">
+      <a class="back" href="../index.html#games">← Ойындар</a>
+      <h1>🐎 Бәйге жолы</h1>
+      <div class="level-bar" id="levels"></div>
+    </div>
+    <div class="value-banner"><span class="ico">🐎</span><span>Құндылық: <b>табандылық</b>. Қазақтар жүйрік атты қастерлеген, бәйгеде жеңу үшін шабандоз бар күшін салады. Сен де мәреге жеткенше тоқтама!</span></div>
+
+    <div class="game-layout">
+      <div class="panel">
+        <div class="board" id="board"></div>
+        <div class="row" style="margin-top:12px">
+          <span class="muted" style="font-weight:800">🐎 Тұлпар-бот &nbsp; ⭐ сыйлықты ал &nbsp; 🚩 мәре &nbsp; 🪨 тасқа соқпа!</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="task-box" id="task"></div>
+        <h3>🧩 Командалар</h3>
+        <div class="palette" id="palette"></div>
+        <h3>📜 Менің бағдарламам <span class="muted" id="count" style="font-size:1rem"></span></h3>
+        <div class="program empty" id="program" data-empty="Командаларды басып, бағдарлама құрастыр…"></div>
+        <div class="controls">
+          <button class="btn green" id="run">▶ Бастау</button>
+          <button class="btn ghost" id="reset">↺ Басына</button>
+          <button class="btn ghost" id="clear">🗑 Тазалау</button>
+        </div>
+        <p class="limit-note">Кеңес: әр көрсеткі тұлпарды бір шаршыға жылжытады. Қате блокты басып өшіруге болады.</p>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/game-kit.js"></script>
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const LEVELS = [
+      { map: [".....", ".....", "S...F", ".....", "....."],
+        task: "Сәлем! Мен — Ерасыл. Тұлпар-ботты мәреге 🚩 жеткізуге көмектес. Оңға қарай неше қадам керек?" },
+      { map: ["S....", "####.", "....F"],
+        task: "Жолда тастар бар! Алдымен оңға, сосын төмен жүріп көр." },
+      { map: ["S.#..", "..#*.", "....#", ".##..", "....F"],
+        task: "Жолда ⭐ сыйлық жатыр. Оны алмай мәреге кіруге болмайды!" },
+      { map: ["S..#..", ".#.#.*", ".#...#", ".####.", "*....#", "##...F"],
+        task: "Екі сыйлықты да жина. Ең қысқа жолды тап — сонда 3 жұлдыз аласың." },
+      { map: ["S.....", "####*.", "......", ".#####", "...*..", "####.F"],
+        task: "Ирек жол! Бәйгеде шабандоз жолды алдын ала ойлайды. Сен де жоспарла." },
+      { map: ["S.#*..", "..#.#.", "*...#.", ".##...", "...#*#", ".#...F"],
+        task: "Соңғы бәйге! Үш сыйлықты жинап, мәреге жет. Сен нағыз шабандозсың!" },
+    ];
+    const DIRS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
+    const COMMANDS = {
+      up: { label: "Жоғары", icon: "⬆", cls: "b-move" },
+      right: { label: "Оңға", icon: "➡", cls: "b-move" },
+      down: { label: "Төмен", icon: "⬇", cls: "b-move" },
+      left: { label: "Солға", icon: "⬅", cls: "b-move" },
+    };
+    const PROVERBS = ["Ер қанаты — ат.", "Талапты ерге нұр жауар.", "Еңбек етсең ерінбей, тояды қарның тіленбей. (Абай)"];
+
+    let level = 1, grid, horse, editor, running = false, state;
+
+    editor = new RB.Editor({
+      commands: COMMANDS, main: RB.$("#program"), palette: RB.$("#palette"),
+      maxMain: 30,
+      onChange: () => (RB.$("#count").textContent = `(${editor ? editor.main.length : 0} блок)`),
+    });
+    editor.buildPalette(["up", "right", "down", "left"]);
+
+    function find(rows, ch) {
+      const out = [];
+      rows.forEach((r, y) => [...r].forEach((c, x) => c === ch && out.push([x, y])));
+      return out;
+    }
+    // Ең қысқа жол (барлық сыйлықты жинап)
+    function optimal(rows) {
+      const [s] = find(rows, "S"), [f] = find(rows, "F"), gifts = find(rows, "*");
+      const full = (1 << gifts.length) - 1, H = rows.length, W = rows[0].length;
+      const key = (x, y, m) => `${x},${y},${m}`;
+      const q = [[s[0], s[1], 0, 0]], seen = new Set([key(s[0], s[1], 0)]);
+      while (q.length) {
+        const [x, y, m, d] = q.shift();
+        if (x === f[0] && y === f[1] && m === full) return d;
+        for (const [dx, dy] of Object.values(DIRS)) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || rows[ny][nx] === "#") continue;
+          let nm = m;
+          gifts.forEach(([gx, gy], i) => { if (gx === nx && gy === ny) nm |= 1 << i; });
+          const k = key(nx, ny, nm);
+          if (!seen.has(k)) { seen.add(k); q.push([nx, ny, nm, d + 1]); }
+        }
+      }
+      return 99;
+    }
+
+    function load(n) {
+      level = n;
+      running = false;
+      const L = LEVELS[n - 1];
+      RB.levelBar(RB.$("#levels"), "baige", LEVELS.length, level, load);
+      RB.task(RB.$("#task"), n % 2 ? "erasyl" : "ayaru", L.task);
+      if (grid) grid.destroy();
+      grid = new RB.Grid(RB.$("#board"), L.map);
+      L.map.forEach((r, y) => [...r].forEach((ch, x) => {
+        const c = grid.cell(x, y);
+        if (ch === "#") c.innerHTML = (x + y) % 3 ? RB.ICONS.rock : RB.ICONS.bush;
+        if (ch === "*") { c.innerHTML = RB.ICONS.gift; c.dataset.gift = "1"; }
+        if (ch === "F") c.innerHTML = RB.ICONS.flag;
+      }));
+      horse = grid.addActor(RB.char("tulpar"));
+      editor.clear();
+      resetHorse();
+    }
+    function resetHorse() {
+      const [s] = find(LEVELS[level - 1].map, "S");
+      state = { x: s[0], y: s[1], flip: false, got: 0 };
+      grid.cells.forEach((c) => c.dataset.gift && (c.innerHTML = RB.ICONS.gift, c.dataset.taken = ""));
+      requestAnimationFrame(() => grid.place(horse.el, state.x, state.y, 0, false, true));
+      editor.highlight(null);
+    }
+
+    async function run() {
+      if (running) return;
+      if (!editor.main.length) { RB.toast("Алдымен бағдарлама құрастыр! 🧩"); return; }
+      running = true;
+      resetHorse();
+      await RB.sleep(250);
+      const L = LEVELS[level - 1];
+      const totalGifts = find(L.map, "*").length;
+      const steps = editor.flatten();
+      for (const st of steps) {
+        editor.highlight(st);
+        const [dx, dy] = DIRS[st.cmd];
+        if (dx) state.flip = dx < 0;
+        const nx = state.x + dx, ny = state.y + dy;
+        if (grid.at(nx, ny) === "#") {
+          grid.place(horse.el, state.x, state.y, 0, state.flip);
+          horse.el.classList.add("shake"); RB.sound("fail");
+          await RB.sleep(450); horse.el.classList.remove("shake");
+          RB.modal({ title: "Ой! Тасқа соқтығыстық 🪨", text: "Тұлпар-бот жолдан шығып кетті немесе кедергіге тап болды. Бағдарламаны тексеріп, қатені түзет.", char: "erasyl",
+            buttons: [{ label: "Түзетемін", cls: "green", onClick: resetHorse }] });
+          running = false; return;
+        }
+        state.x = nx; state.y = ny;
+        grid.place(horse.el, nx, ny, 0, state.flip);
+        RB.sound("step");
+        await RB.sleep(380);
+        const c = grid.cell(nx, ny);
+        if (c.dataset.gift && !c.dataset.taken) { c.dataset.taken = "1"; c.innerHTML = ""; state.got++; RB.sound("ok"); }
+      }
+      editor.highlight(null);
+      const [f] = find(L.map, "F");
+      if (state.x === f[0] && state.y === f[1] && state.got === totalGifts) {
+        const best = optimal(L.map), used = editor.main.length;
+        const stars = used <= best ? 3 : used <= best + 2 ? 2 : 1;
+        RB.finishLevel({
+          game: "baige", level, total: LEVELS.length, stars, char: "erasyl",
+          text: stars === 3 ? `Керемет! Сен ең қысқа жолды таптың (${used} қадам).` : `Мәреге жеттің! ${used} қадам жасадың, ал ең қысқа жол — ${best} қадам. Қысқартып көресің бе?`,
+          proverb: PROVERBS[(level - 1) % PROVERBS.length],
+          onNext: () => load(level + 1), onRetry: resetHorse,
+        });
+      } else if (state.got < totalGifts) {
+        RB.sound("fail"); RB.toast(`Сыйлықтың бәрін жинамадың: ${state.got}/${totalGifts} ⭐`);
+      } else {
+        RB.sound("fail"); RB.toast("Тұлпар мәреге жетпеді. Тағы бірнеше қадам керек сияқты! 🚩");
+      }
+      running = false;
+    }
+
+    RB.$("#run").onclick = run;
+    RB.$("#reset").onclick = () => !running && resetHorse();
+    RB.$("#clear").onclick = () => !running && (editor.clear(), resetHorse());
+    load(1);
+  });
+  </script>
+</body>
+</html>

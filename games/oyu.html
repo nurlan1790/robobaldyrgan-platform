@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ою-өрнек шебері — РобоБалдырған</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .canvas-wrap { position: relative; background: #fff6e5; border-radius: var(--radius); box-shadow: inset 0 0 0 6px var(--gold); }
+    .canvas-wrap svg { width: 100%; height: auto; }
+    .motifs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .motif-btn { background: #fff; border: 3px solid #e2e8f0; border-radius: 14px; padding: 6px; cursor: pointer; font-family: inherit; font-weight: 800; font-size: .78rem; color: var(--navy); }
+    .motif-btn svg { width: 100%; height: 48px; }
+    .motif-btn.on { border-color: var(--red); background: #fff1f1; }
+    .param { display: grid; grid-template-columns: 140px 1fr 56px; gap: 10px; align-items: center; margin: 8px 0; font-weight: 800; }
+    .param input[type=range] { width: 100%; accent-color: var(--red); }
+    .param output { background: var(--gold); border-radius: 10px; text-align: center; font-weight: 900; padding: 2px 0; }
+    .code-view { background: #1e2a4a; color: #fff; border-radius: 16px; padding: 12px 16px; font-weight: 800; line-height: 1.9; margin-top: 10px; }
+    .code-view .k { background: var(--gold-dark); padding: 2px 8px; border-radius: 8px; }
+    .code-view .a { background: #3b82f6; padding: 2px 8px; border-radius: 8px; }
+    .code-view .t { background: var(--purple); padding: 2px 8px; border-radius: 8px; }
+    .code-view .in { margin-left: 26px; display: block; }
+    .colors { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sw { width: 36px; height: 36px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 2px #cbd5e1; cursor: pointer; }
+    .sw.on { box-shadow: 0 0 0 4px var(--navy); }
+    @media (max-width: 520px) { .param { grid-template-columns: 110px 1fr 48px; } }
+  </style>
+</head>
+<body class="game-page" data-base="../">
+  <div id="site-header"></div>
+  <main class="container">
+    <div class="game-head">
+      <a class="back" href="../index.html#games">← Ойындар</a>
+      <h1>🎨 Ою-өрнек шебері</h1>
+      <div class="level-bar" id="levels"></div>
+    </div>
+    <div class="value-banner"><span class="ico">🎨</span><span>Құндылық: <b>ұлттық өнерге құрмет</b>. Шеберлеріміз қошқар мүйіз, түйе табан, құс қанаты өрнектерін қайталап, бұрып, керемет ою жасаған. Бұл — нағыз алгоритм!</span></div>
+    <div class="game-layout">
+      <div class="panel">
+        <div class="canvas-wrap"><svg id="art" viewBox="-150 -150 300 300"></svg></div>
+        <div class="controls">
+          <button class="btn green" id="draw">▶ Робот, сал!</button>
+          <button class="btn sky" id="check">✔ Тексер</button>
+          <button class="btn ghost" id="save">💾 Суретті сақта</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="task-box" id="task"></div>
+        <h3>1. Өрнек элементін таңда</h3>
+        <div class="motifs" id="motifs"></div>
+        <h3>2. Алгоритмді баптау</h3>
+        <div class="param"><label for="n">🔁 Қайталау саны</label><input type="range" id="n" min="1" max="12" value="3"><output id="nOut">3</output></div>
+        <div class="param"><label for="ang">↻ Бұрылу бұрышы</label><input type="range" id="ang" min="0" max="180" step="5" value="60"><output id="angOut">60°</output></div>
+        <div class="param"><label for="dist">📏 Ортадан қашықтық</label><input type="range" id="dist" min="0" max="70" value="20"><output id="distOut">20</output></div>
+        <div class="param"><label for="size">🔍 Өлшемі</label><input type="range" id="size" min="6" max="20" value="12"><output id="sizeOut">1.2</output></div>
+        <div class="row" style="margin:8px 0"><b>🎨 Түстер:</b><div class="colors" id="colors"></div></div>
+        <div class="code-view" id="code"></div>
+        <p class="limit-note">Кеңес: толық шеңбер — 360°. Өрнек тұйықталуы үшін: <b>бұрыш × қайталау саны = 360°</b>.</p>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/game-kit.js"></script>
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const MOTIFS = {
+      koshkar: { name: "Қошқар мүйіз", svg: (c) => `<path d="M0 0 V-22 C0 -38 -18 -44 -26 -34 C-32 -26 -24 -18 -18 -24 M0 -22 C0 -38 18 -44 26 -34 C32 -26 24 -18 18 -24" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` },
+      tuie: { name: "Түйе табан", svg: (c) => `<path d="M0 -4 C-16 -10 -18 -32 -7 -38 C-2 -40 0 -35 0 -31 C0 -35 2 -40 7 -38 C18 -32 16 -10 0 -4Z" fill="${c}"/>` },
+      kus: { name: "Құс қанаты", svg: (c) => `<path d="M0 0 C-13 -14 -11 -34 0 -46 C11 -34 13 -14 0 0Z" fill="${c}"/><path d="M0 -6 V-38" stroke="#fff" stroke-width="2.5" opacity=".7"/>` },
+      gul: { name: "Гүл", svg: (c) => `<circle cx="0" cy="-22" r="10" fill="${c}"/><circle cx="0" cy="-22" r="4" fill="#fff" opacity=".8"/><path d="M0 0 V-12" stroke="${c}" stroke-width="4"/>` },
+    };
+    const PALETTE = ["#e5484d", "#2ea7e0", "#ffc627", "#6cc04a", "#8b5cf6", "#1e2a4a"];
+    const LEVELS = [
+      { motif: "koshkar", n: 4, ang: 90, task: "Айару: «Төрт қошқар мүйізден тұратын ою жасайық! Қанша рет қайталаймыз? Әр жолы қанша градусқа бұрыламыз?»" },
+      { motif: "kus", n: 8, ang: 45, task: "Сегіз құс қанатынан жұлдыз жаса. 360°-ты 8-ге бөлсек, неше градус шығады?" },
+      { motif: "tuie", n: 6, ang: 60, task: "Алты түйе табанды ортадан алыстатып орналастыр. Сұр сызықтағы үлгіге ұқсат." },
+      { free: true, task: "Енді сен — шебер! Өз оюыңды ойлап тап: кемінде 5 элемент және тұйық шеңбер (бұрыш × сан = 360°). Сосын суретті сақта!" },
+    ];
+    let level = 1, motif = "koshkar", colors = ["#e5484d", "#2ea7e0"], tries = 0, drawing = false;
+    const $ = (id) => document.getElementById(id);
+
+    $("motifs").innerHTML = Object.entries(MOTIFS).map(([k, m]) =>
+      `<button class="motif-btn" data-m="${k}"><svg viewBox="-30 -50 60 56">${m.svg("#e5484d")}</svg>${m.name}</button>`).join("");
+    RB.$$(".motif-btn").forEach((b) => (b.onclick = () => { motif = b.dataset.m; RB.sound("click"); update(); }));
+    $("colors").innerHTML = PALETTE.map((c) => `<span class="sw" data-c="${c}" style="background:${c}"></span>`).join("");
+    RB.$$(".sw").forEach((s) => (s.onclick = () => {
+      colors = [s.dataset.c, colors[0]]; RB.sound("click"); update();
+    }));
+    ["n", "ang", "dist", "size"].forEach((id) => $(id).addEventListener("input", update));
+
+    const P = () => ({ n: +$("n").value, ang: +$("ang").value, dist: +$("dist").value, size: +$("size").value / 10 });
+
+    function pattern(p, m, cols, opacity = 1, upto = Infinity) {
+      let s = "";
+      for (let i = 0; i < Math.min(p.n, upto); i++)
+        s += `<g transform="rotate(${i * p.ang}) translate(0 ${-p.dist}) scale(${p.size})" opacity="${opacity}">${MOTIFS[m].svg(cols[i % cols.length])}</g>`;
+      return s;
+    }
+    function frame() {
+      let f = `<circle r="142" fill="none" stroke="#e5484d" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>`;
+      for (let i = 0; i < 24; i++) f += `<g transform="rotate(${i * 15}) translate(0 -136) scale(.35)">${MOTIFS.koshkar.svg("#ffc627")}</g>`;
+      return f;
+    }
+    function target() {
+      const L = LEVELS[level - 1];
+      if (L.free) return "";
+      const tp = { n: L.n, ang: L.ang, dist: level === 3 ? 45 : 20, size: 1.2 };
+      return pattern(tp, L.motif, ["#94a3b8"], 0.35);
+    }
+    function update() {
+      RB.$$(".motif-btn").forEach((b) => b.classList.toggle("on", b.dataset.m === motif));
+      RB.$$(".sw").forEach((s) => s.classList.toggle("on", s.dataset.c === colors[0]));
+      const p = P();
+      $("nOut").textContent = p.n; $("angOut").textContent = p.ang + "°"; $("distOut").textContent = p.dist; $("sizeOut").textContent = p.size.toFixed(1);
+      $("code").innerHTML = `<span class="k">🔁 Қайтала ${p.n} рет:</span>
+        <span class="in"><span class="a">🎨 Сал: ${MOTIFS[motif].name}</span></span>
+        <span class="in"><span class="t">↻ Бұрыл: ${p.ang}°</span></span>
+        <span style="opacity:.75;font-size:.9rem">Барлығы: ${p.n} × ${p.ang}° = ${p.n * p.ang}° ${p.n * p.ang === 360 ? "✅ толық шеңбер" : ""}</span>`;
+      if (!drawing) $("art").innerHTML = frame() + target() + pattern(p, motif, colors);
+    }
+
+    async function drawAnim() {
+      if (drawing) return;
+      drawing = true;
+      const p = P();
+      for (let i = 1; i <= p.n; i++) {
+        $("art").innerHTML = frame() + target() + pattern(p, motif, colors, 1, i) +
+          `<g transform="rotate(${(i - 1) * p.ang}) translate(0 ${-p.dist - 46 * p.size}) scale(.18)">${RB.char("bot").replace(/<svg[^>]*>|<\/svg>/g, "").replace(/^/, '<g transform="translate(-100 -140)">') + "</g>"}</g>`;
+        RB.sound("step");
+        await RB.sleep(Math.max(140, 600 - p.n * 35));
+      }
+      drawing = false; update();
+    }
+
+    function check() {
+      const L = LEVELS[level - 1], p = P();
+      tries++;
+      let ok, msg;
+      if (L.free) {
+        ok = p.n >= 5 && p.n * p.ang === 360;
+        msg = p.n < 5 ? "Кемінде 5 элемент керек." : "Өрнек тұйықталмады: бұрыш × сан 360° болуы керек.";
+      } else {
+        const wantDist = level === 3 ? 45 : null;
+        if (motif !== L.motif) msg = `Үлгідегі элемент — «${MOTIFS[L.motif].name}». Соны таңда.`;
+        else if (p.n !== L.n) msg = `Үлгіде неше элемент бар? Санап көр! Қазір ${p.n}.`;
+        else if (p.ang !== L.ang) msg = `Бұрыш дұрыс емес. Ойлан: 360° ÷ ${L.n} = ?`;
+        else if (wantDist && Math.abs(p.dist - wantDist) > 8) msg = "Элементтерді ортадан алысырақ (немесе жақынырақ) орналастыр — сұр үлгіге қара.";
+        ok = !msg;
+      }
+      if (!ok) { RB.sound("fail"); RB.modal({ title: "Әлі емес 🤔", text: msg, char: "ayaru" }); return; }
+      const stars = tries <= 1 ? 3 : tries <= 3 ? 2 : 1;
+      drawAnim().then(() => RB.finishLevel({
+        game: "oyu", level, total: LEVELS.length, stars, char: "ayaru",
+        text: `Әдемі ою шықты! Сенің алгоритмің: ${p.n} рет қайтала → сал → ${p.ang}° бұрыл.` + (L.free ? " Суретті «Сақта» батырмасымен жүктеп ал." : ""),
+        proverb: "Өнерлі өрге жүзер.",
+        onNext: () => load(level + 1), onRetry: () => load(level),
+      }));
+    }
+
+    function save() {
+      const svg = $("art").outerHTML.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900"');
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = c.height = 900;
+        const ctx = c.getContext("2d"); ctx.fillStyle = "#fff6e5"; ctx.fillRect(0, 0, 900, 900); ctx.drawImage(img, 0, 0);
+        const a = document.createElement("a"); a.download = "menin-oyum.png"; a.href = c.toDataURL("image/png"); a.click();
+        RB.toast("Суретің сақталды! 🖼");
+      };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function load(n) {
+      level = n; tries = 0;
+      RB.levelBar(RB.$("#levels"), "oyu", LEVELS.length, level, load);
+      RB.task(RB.$("#task"), "ayaru", LEVELS[n - 1].task);
+      $("n").value = 3; $("ang").value = 60; $("dist").value = 20; $("size").value = 12;
+      motif = n === 4 ? "koshkar" : "gul";
+      update();
+    }
+    $("draw").onclick = drawAnim; $("check").onclick = check; $("save").onclick = save;
+    load(1);
+  });
+  </script>
+</body>
+</html>

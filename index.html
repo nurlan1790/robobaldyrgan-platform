@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>РобоБалдырған — ұлттық құндылықтар әлемі</title>
+  <meta name="description" content="Бастауыш сынып оқушыларына робототехника мен бағдарламалауды қазақтың ұлттық ойындары арқылы үйрететін платформа.">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='28' fill='%232ea7e0'/%3E%3Ccircle cx='30' cy='30' r='22' fill='%23ffc627'/%3E%3Crect x='16' y='22' width='28' height='22' rx='9' fill='%23eef8ff'/%3E%3Crect x='20' y='26' width='20' height='13' rx='6' fill='%231e2a4a'/%3E%3C/svg%3E">
+</head>
+<body data-page="index.html">
+  <div id="site-header"></div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div>
+    <div class="container hero-grid">
+      <div>
+        <span class="kicker">1–4 сынып · тегін · онлайн</span>
+        <h1>Робот құрастыр, <span>ұлттық ойын</span> ойна!</h1>
+        <p class="hero-lead">Айару, Ерасыл және Балдырған-бот сені бәйгеге, асық атуға, киіз үй тігуге шақырады. Әр ойында бағдарламалауды үйреніп, ата-бабамыздың құндылықтарымен танысасың.</p>
+        <div class="hero-actions">
+          <a href="#games" class="btn">▶ Ойнауды бастау</a>
+          <a href="teachers.html" class="btn ghost">Мұғалімдерге</a>
+        </div>
+      </div>
+      <div class="hero-chars">
+        <div class="char" data-char="ayaru"></div>
+        <div class="char bot" data-char="bot"></div>
+        <div class="char" data-char="erasyl"></div>
+      </div>
+    </div>
+    <svg class="hero-landscape" viewBox="0 0 1440 170" preserveAspectRatio="none" aria-hidden="true" style="width:100%;height:150px">
+      <path d="M0 90 L140 30 L260 85 L380 20 L520 90 L660 40 L780 95 L920 25 L1060 90 L1200 45 L1320 95 L1440 50 V170 H0Z" fill="#9fc6e8"/>
+      <path d="M380 20 L410 34 L395 40 L360 30Z M920 25 L950 40 L930 44 L900 34Z" fill="#fff"/>
+      <path d="M0 120 Q360 80 720 115 T1440 105 V170 H0Z" fill="#7cc36a"/>
+      <path d="M0 145 Q400 120 800 140 T1440 135 V170 H0Z" fill="#5aa83c"/>
+      <g transform="translate(1130 78) scale(.45)">
+        <path d="M24 84 Q100 6 176 84 Z" fill="#fffaf0" stroke="#d6c4a0" stroke-width="4"/>
+        <rect x="24" y="82" width="152" height="64" fill="#fffaf0" stroke="#d6c4a0" stroke-width="4"/>
+        <path d="M24 98 H176" stroke="#e5484d" stroke-width="8"/>
+        <path d="M84 146 V108 Q100 98 116 108 V146 Z" fill="#e5484d"/>
+      </g>
+    </svg>
+  </section>
+  <div class="oyu-strip"></div>
+
+  <!-- GAMES -->
+  <section id="games" class="bg-white">
+    <div class="container">
+      <div class="section-title">
+        <span class="kicker">Ойындар әлемі</span>
+        <h2>Ұлттық ойындар — бағдарламалау тілінде</h2>
+        <p>Әр ойын бір бағдарламалау ұғымын (алгоритм, цикл, шарт) және бір ұлттық құндылықты үйретеді. Деңгейден деңгейге өтіп, жұлдыз жина!</p>
+      </div>
+      <div class="game-grid" id="gameGrid"></div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="bg-sky">
+    <div class="container">
+      <div class="section-title">
+        <span class="kicker">Қалай ойнаймыз?</span>
+        <h2>Үш қадам — және робот сенің айтқаныңды орындайды</h2>
+      </div>
+      <div class="info-grid">
+        <div class="info-card center"><div style="font-size:3rem">🧩</div><h3>1. Блоктарды таңда</h3><p>Көрсеткі, «қайтала», «егер» блоктарын басып, роботқа бағдарлама құрастыр.</p></div>
+        <div class="info-card center"><div style="font-size:3rem">▶️</div><h3>2. Іске қос</h3><p>«Бастау» батырмасын бас. Робот бағдарламаңды қадам-қадаммен орындайды.</p></div>
+        <div class="info-card center"><div style="font-size:3rem">⭐</div><h3>3. Жұлдыз жина</h3><p>Қатені тауып, түзет. Аз блокпен шешсең — үш жұлдыз және жаңа белгі аласың!</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHARACTERS -->
+  <section class="bg-felt">
+    <div class="container">
+      <div class="section-title">
+        <span class="kicker">Кейіпкерлер</span>
+        <h2>Достарыңмен таныс!</h2>
+      </div>
+      <div class="char-grid">
+        <div class="char-card"><div class="char" data-char="ayaru"></div><h3>Айару</h3><p>Үкілі тақия киген, ою-өрнекті жақсы көретін шебер қыз. Асық атудан ешкімге дес бермейді.</p></div>
+        <div class="char-card"><div class="char" data-char="bot"></div><h3>Балдырған-бот</h3><p>Тақия киген ақылды робот. Тек сенің бағдарламаңды ғана орындайды — сондықтан нақты нұсқау бер!</p></div>
+        <div class="char-card"><div class="char" data-char="erasyl"></div><h3>Ерасыл</h3><p>Шапан киген, бәйгеге шабуды армандайтын батыл бала. Тұлпар-ботты өзі құрастырған.</p></div>
+        <div class="char-card"><div class="char" data-char="aje"></div><h3>Әже мен Ата</h3><p>Кимешек киген Әже мен тақиялы Ата — ақылшыларымыз. Олардан мақал-мәтел үйренеміз.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VALUES -->
+  <section class="bg-white">
+    <div class="container">
+      <div class="section-title">
+        <span class="kicker">Ұлттық құндылықтар</span>
+        <h2>Ойнай жүріп нені үйренеміз?</h2>
+      </div>
+      <div class="values">
+        <div class="value-item"><div class="ico">🤝</div><h3>Бірлік</h3><p>Киіз үйді бірге тігеміз.</p><em>«Бірлік бар жерде — тірлік бар»</em></div>
+        <div class="value-item"><div class="ico">🍵</div><h3>Қонақжайлық</h3><p>Дастарқанға қонақ шақырамыз.</p><em>«Үлкенге — құрмет, кішіге — ізет»</em></div>
+        <div class="value-item"><div class="ico">🐎</div><h3>Табандылық</h3><p>Бәйгеде мәреге жетеміз.</p><em>«Ер қанаты — ат»</em></div>
+        <div class="value-item"><div class="ico">🦴</div><h3>Достық пен әділдік</h3><p>Асықты адал ойнаймыз.</p><em>«Досы көпті жау алмайды»</em></div>
+        <div class="value-item"><div class="ico">🎨</div><h3>Өнерге құрмет</h3><p>Ою-өрнек саламыз.</p><em>«Өнерлі өрге жүзер»</em></div>
+        <div class="value-item"><div class="ico">🧠</div><h3>Ақыл-парасат</h3><p>Тоғызқұмалақпен ойлаймыз.</p><em>«Ақыл — тозбайтын тон»</em></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="bg-sky">
+    <div class="container info-grid">
+      <div class="info-card">
+        <span class="kicker">Мұғалімге</span>
+        <h3>Дайын сабақ жоспарлары</h3>
+        <p>Әр ойынға оқу мақсаты, сабақ барысы, «компьютерсіз» (unplugged) жаттығу және нақты роботпен (LEGO, Arduino, Unitree G1) байланыстыру ұсыныстары берілген.</p>
+        <a class="btn sky small" href="teachers.html">Әдістемені ашу</a>
+      </div>
+      <div class="info-card">
+        <span class="kicker">Зерттеу</span>
+        <h3>Әлемде мұндай платформа бар ма?</h3>
+        <p>Code.org, ScratchJr, Entry (Корея), CSDT (АҚШ) және басқа платформаларға шолу: ұлттық мәдениет арқылы бағдарламалау үйрету тәжірибесі.</p>
+        <a class="btn sky small" href="research.html">Шолуды оқу</a>
+      </div>
+      <div class="info-card">
+        <span class="kicker">Ата-анаға</span>
+        <h3>Баланың жетістігі</h3>
+        <p>Бала жинаған жұлдыздар мен құндылық белгілері осы құрылғыда сақталады. Тіркелу қажет емес.</p>
+        <a class="btn sky small" href="badges.html">Белгілерді көру</a>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/games-list.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const grid = document.getElementById("gameGrid");
+      grid.innerHTML = RB.GAMES.map(g => {
+        const got = RB.progress.stars(g.id), max = g.levels * 3;
+        return `<a class="game-card" href="games/${g.file}">
+          <div class="thumb" style="background:${g.bg}">${g.thumb()}<span class="card-stars">⭐ ${got}/${max}</span></div>
+          <div class="body">
+            <h3>${g.icon} ${g.title}</h3>
+            <p class="muted" style="margin:0">${g.short}</p>
+            <div class="tags" style="margin-top:auto">
+              <span class="tag grade">${g.grade}</span>
+              <span class="tag">${g.concept}</span>
+              <span class="tag value">${g.value}</span>
+            </div>
+          </div></a>`;
+      }).join("");
+    });
+  </script>
+</body>
+</html>

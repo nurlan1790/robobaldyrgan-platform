@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Киіз үй тігу — РобоБалдырған</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .yurt-stage { background: linear-gradient(180deg, #bfe9ff 0%, #e8f7ff 60%, #9ed77c 60%, #7cc36a 100%); border-radius: var(--radius); padding: 10px; }
+    .yurt-stage svg { width: 100%; height: auto; }
+    .layer { opacity: 0; transition: opacity .5s ease, transform .5s ease; transform-origin: 150px 200px; transform: translateY(-14px); }
+    .layer.on { opacity: 1; transform: none; }
+    .cards { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .card-step { background: var(--felt); border: 3px solid var(--felt-dark); border-radius: 16px; padding: 8px 12px; font-family: inherit; font-weight: 900; font-size: 1rem; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 var(--felt-dark); color: var(--navy); }
+    .card-step:active { transform: translateY(3px); box-shadow: none; }
+    .card-step.used { opacity: .3; pointer-events: none; }
+    .card-step .em { font-size: 1.5rem; }
+    .slots { display: grid; gap: 8px; }
+    .slot { display: flex; align-items: center; gap: 10px; background: #f2f5fb; border: 3px dashed #cfd8ea; border-radius: 14px; padding: 8px 12px; min-height: 52px; font-weight: 900; cursor: pointer; }
+    .slot .num { width: 32px; height: 32px; border-radius: 50%; background: var(--sky); color: #fff; display: grid; place-items: center; flex: none; }
+    .slot.filled { background: #fff; border-style: solid; border-color: var(--gold); }
+    .slot.ok { border-color: var(--green); background: #eefbe8; }
+    .slot.bad { border-color: var(--red); background: #ffecec; }
+    .quiz-opt { display: block; width: 100%; text-align: left; margin: 8px 0; }
+    .plan { width: 100%; max-width: 340px; margin: 0 auto; cursor: pointer; }
+    .plan .zone { cursor: pointer; transition: fill .2s; }
+    .plan .zone:hover { fill: #fff1d0; }
+  </style>
+</head>
+<body class="game-page" data-base="../">
+  <div id="site-header"></div>
+  <main class="container">
+    <div class="game-head">
+      <a class="back" href="../index.html#games">← Ойындар</a>
+      <h1>🏠 Киіз үй тігу</h1>
+      <div class="level-bar" id="levels"></div>
+    </div>
+    <div class="value-banner"><span class="ico">🤝</span><span>Құндылық: <b>бірлік пен қонақжайлық</b>. Киіз үйді ауыл болып бірге тіккен. Шаңырақ — отбасының, елдің белгісі.</span></div>
+
+    <div class="game-layout">
+      <div class="panel">
+        <div class="yurt-stage" id="stage">
+          <svg viewBox="0 0 300 240" id="yurt">
+            <ellipse cx="150" cy="212" rx="130" ry="14" fill="#5aa83c"/>
+            <g class="layer" id="L-kerege">
+              <defs><clipPath id="kclip"><rect x="50" y="128" width="200" height="80" rx="4"/></clipPath></defs>
+              <g clip-path="url(#kclip)" stroke="#a8642e" stroke-width="3">
+              </g>
+              <rect x="50" y="128" width="200" height="80" fill="none" stroke="#7a4419" stroke-width="4" rx="4"/>
+            </g>
+            <g class="layer" id="L-tuyrlyk">
+              <rect x="46" y="126" width="208" height="84" rx="6" fill="#fffaf0" stroke="#d6c4a0" stroke-width="3"/>
+              <path d="M46 142 H254" stroke="#e5484d" stroke-width="8"/>
+              <path d="M46 196 H254" stroke="#2ea7e0" stroke-width="5"/>
+            </g>
+            <g class="layer" id="L-esik">
+              <path d="M128 210 V156 Q150 142 172 156 V210 Z" fill="#e5484d" stroke="#b8282e" stroke-width="4"/>
+              <path d="M150 150 V210" stroke="#b8282e" stroke-width="3"/>
+              <circle cx="142" cy="184" r="3" fill="#ffc627"/><circle cx="158" cy="184" r="3" fill="#ffc627"/>
+            </g>
+            <g class="layer" id="L-uyk" stroke="#a8642e" stroke-width="3.5" stroke-linecap="round"></g>
+            <g class="layer" id="L-uzik">
+              <path d="M44 130 L132 46 Q150 38 168 46 L256 130 Z" fill="#fffaf0" stroke="#d6c4a0" stroke-width="3"/>
+              <path d="M70 110 Q150 70 230 110" stroke="#e5484d" stroke-width="5" fill="none"/>
+            </g>
+            <g class="layer" id="L-shanyrak">
+              <circle cx="150" cy="40" r="20" fill="#c47a3a" stroke="#7a4419" stroke-width="4"/>
+              <circle cx="150" cy="40" r="11" fill="#bfe9ff" stroke="#7a4419" stroke-width="3"/>
+              <path d="M150 29 V51 M139 40 H161 M142 32 L158 48 M158 32 L142 48" stroke="#7a4419" stroke-width="2.5"/>
+            </g>
+            <g class="layer" id="L-tundik">
+              <path d="M128 42 Q150 14 172 42 Z" fill="#fffaf0" stroke="#d6c4a0" stroke-width="3"/>
+              <path d="M150 22 V8" stroke="#7a4419" stroke-width="2"/>
+            </g>
+            <g id="robotHelper" transform="translate(236 128) scale(.32)"></g>
+          </svg>
+        </div>
+        <p class="muted center" id="stageNote" style="font-weight:800;margin:10px 0 0">Балдырған-бот сенің нұсқауыңды күтіп тұр…</p>
+      </div>
+
+      <div class="panel" id="buildPanel">
+        <div class="task-box" id="task"></div>
+        <h3>🃏 Қадамдар (дұрыс ретпен бас)</h3>
+        <div class="cards" id="cards"></div>
+        <h3>📜 Алгоритм</h3>
+        <div class="slots" id="slots"></div>
+        <div class="controls">
+          <button class="btn green" id="run">🏗 Тік!</button>
+          <button class="btn ghost" id="clear">🗑 Тазалау</button>
+        </div>
+      </div>
+
+      <div class="panel hidden" id="quizPanel">
+        <div class="task-box" id="qtask"></div>
+        <div id="quiz"></div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/game-kit.js"></script>
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // Кереге торы мен уықтарды сызу
+    const kg = RB.$("#L-kerege g");
+    let lines = "";
+    for (let x = 10; x <= 300; x += 18) lines += `<path d="M${x} 128 L${x - 80} 208"/><path d="M${x - 80} 128 L${x} 208"/>`;
+    kg.innerHTML = lines;
+    let uyk = "";
+    for (let i = 0; i <= 12; i++) {
+      const x = 50 + i * (200 / 12);
+      const a = Math.PI + (i / 12) * Math.PI;
+      uyk += `<path d="M${x} 128 L${150 + Math.cos(a) * 19} ${40 - Math.sin(a) * 19}"/>`;
+    }
+    RB.$("#L-uyk").innerHTML = uyk;
+    RB.$("#robotHelper").innerHTML = RB.char("bot").replace(/<svg[^>]*>|<\/svg>/g, "");
+
+    const STEPS = {
+      kerege: { name: "Керегені жай", em: "🟫", layers: ["kerege"], why: "Кереге — киіз үйдің қабырғасы. Ол бәрін ұстап тұрады, сондықтан ең бірінші керегені жаямыз." },
+      esik: { name: "Есікті орнат", em: "🚪", layers: ["esik"], why: "Есік керегенің арасына бекітіледі, сондықтан кереге жайылған соң орнатылады." },
+      shanyrak: { name: "Шаңырақты көтер", em: "⭕", layers: ["shanyrak"], why: "Шаңырақты бақанмен көтеріп, уықтарды соған шаншимыз. Уықтан бұрын көтеріледі." },
+      uyk: { name: "Уықтарды шанш", em: "🥢", layers: ["uyk"], why: "Уық керегені шаңыраққа жалғайды. Шаңырақ көтерілмей, уық шаншылмайды." },
+      tuyrlyk: { name: "Туырлықты жап", em: "🧱", layers: ["tuyrlyk"], why: "Туырлық — керегені сырттан жабатын киіз. Ағаш қаңқа толық тұрған соң жабылады." },
+      uzik: { name: "Үзікті жап", em: "🔺", layers: ["uzik"], why: "Үзік — уықтардың үстін жабатын киіз. Туырлықтан кейін жабылады." },
+      tundik: { name: "Түндікті жап", em: "🔵", layers: ["tundik"], why: "Түндік шаңырақтың үстін жабады — ең соңғы қадам. Оны ашып-жауып, жарық пен ауаны реттейді." },
+      kiiz: { name: "Киізбен жап", em: "🧶", layers: ["tuyrlyk", "uzik"], why: "Киіз ағаш қаңқа толық дайын болған соң ғана жабылады." },
+    };
+    const LEVELS = [
+      { order: ["kerege", "shanyrak", "uyk", "kiiz"], auto: ["esik"],
+        task: "Әже қонаққа келеді! Балдырған-ботқа киіз үйді дұрыс ретпен тігуді үйрет. Төрт қадамды ретімен бас." },
+      { order: ["kerege", "esik", "shanyrak", "uyk", "tuyrlyk", "uzik", "tundik"], auto: [],
+        task: "Енді нағыз шебердей — жеті қадам! Ойлан: қандай бөлік қай бөлікті ұстап тұрады?" },
+      { quiz: true },
+    ];
+    const ALL_LAYERS = ["kerege", "tuyrlyk", "esik", "uyk", "uzik", "shanyrak", "tundik"];
+    let level = 1, chosen = [], tries = 0, busy = false;
+
+    function setLayers(list) { ALL_LAYERS.forEach((l) => RB.$("#L-" + l).classList.toggle("on", list.includes(l))); }
+    function shuffle(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } if (b.join() === a.join() && a.length > 1) return shuffle(a); return b; }
+
+    function load(n) {
+      level = n; chosen = []; tries = 0; busy = false;
+      RB.levelBar(RB.$("#levels"), "kiiz", LEVELS.length, level, load);
+      const L = LEVELS[n - 1];
+      RB.$("#buildPanel").classList.toggle("hidden", !!L.quiz);
+      RB.$("#quizPanel").classList.toggle("hidden", !L.quiz);
+      if (L.quiz) { setLayers(ALL_LAYERS); RB.$("#stageNote").textContent = "Киіз үй дайын! Енді ішіне кірейік…"; startQuiz(); return; }
+      setLayers([]);
+      RB.$("#stageNote").textContent = "Балдырған-бот сенің нұсқауыңды күтіп тұр…";
+      RB.task(RB.$("#task"), "aje", L.task);
+      L.shuffled = shuffle(L.order);
+      render();
+    }
+    function render() {
+      const L = LEVELS[level - 1];
+      RB.$("#cards").innerHTML = L.shuffled.map((id) =>
+        `<button class="card-step ${chosen.includes(id) ? "used" : ""}" data-id="${id}"><span class="em">${STEPS[id].em}</span>${STEPS[id].name}</button>`).join("");
+      RB.$$("#cards .card-step").forEach((b) => (b.onclick = () => { if (busy) return; chosen.push(b.dataset.id); RB.sound("click"); render(); }));
+      RB.$("#slots").innerHTML = L.order.map((_, i) => {
+        const id = chosen[i];
+        return `<div class="slot ${id ? "filled" : ""}" data-i="${i}"><span class="num">${i + 1}</span>${id ? STEPS[id].em + " " + STEPS[id].name : '<span class="muted">…</span>'}</div>`;
+      }).join("");
+      RB.$$("#slots .slot").forEach((s) => (s.onclick = () => { if (busy) return; const i = +s.dataset.i; if (chosen[i]) { chosen.splice(i, 1); RB.sound("click"); render(); } }));
+    }
+
+    async function build() {
+      const L = LEVELS[level - 1];
+      if (busy) return;
+      if (chosen.length < L.order.length) { RB.toast("Барлық қадамды орналастыр! 🃏"); return; }
+      busy = true; tries++;
+      const shown = [];
+      setLayers([]);
+      for (let i = 0; i < chosen.length; i++) {
+        const slot = RB.$(`#slots .slot[data-i="${i}"]`);
+        const id = chosen[i];
+        if (id !== L.order[i]) {
+          slot.classList.add("bad"); RB.sound("fail");
+          RB.$("#stageNote").textContent = "Ой, киіз үй құлап қалды!";
+          await RB.sleep(400);
+          RB.modal({ title: "Тоқта! Рет дұрыс емес", char: "aje",
+            text: `<b>${i + 1}-қадамда</b> «${STEPS[id].name}» тұр. ${STEPS[L.order[i]].why}`,
+            buttons: [{ label: "Түзетемін", cls: "green", onClick: () => { chosen = chosen.slice(0, i); busy = false; setLayers(shown); render(); } }] });
+          return;
+        }
+        slot.classList.add("ok");
+        if (i === 0 && L.auto.includes("esik")) shown.push("esik");
+        shown.push(...STEPS[id].layers);
+        setLayers(shown); RB.sound("step");
+        RB.$("#stageNote").textContent = `${i + 1}. ${STEPS[id].name} ✓`;
+        await RB.sleep(700);
+      }
+      const stars = tries === 1 ? 3 : tries === 2 ? 2 : 1;
+      RB.finishLevel({ game: "kiiz", level, total: LEVELS.length, stars, char: "aje",
+        text: "Киіз үй тігілді! Ауыл болып, бірлесіп жасасақ — кез келген іс оңай.",
+        proverb: "Бірлік бар жерде — тірлік бар.",
+        onNext: () => load(level + 1), onRetry: () => load(level) });
+      busy = false;
+    }
+
+    /* ---- 3-деңгей: киіз үй ішіндегі дәстүр ---- */
+    function startQuiz() {
+      RB.task(RB.$("#qtask"), "ata", "Қонақ келді! Киіз үйдің ішкі дәстүрін білесің бе? Ата сұрақ қояды.");
+      let q = 0, mistakes = 0;
+      const QS = [
+        { type: "plan", text: "Құрметті қонақты (немесе үлкен кісіні) киіз үйдің қай жеріне отырғызамыз? Суреттен басып таңда.",
+          answer: "tor", explain: "Дұрыс! Төр — есікке қарама-қарсы, ең құрметті орын. Үлкенге құрмет көрсету — қазақтың асыл дәстүрі." },
+        { type: "opts", text: "Киіз үйге кірерде табалдырықты басуға бола ма?",
+          opts: ["Иә, бәрібір емес пе", "Жоқ, табалдырықты баспайды — аттап өтеді", "Тек балалар баса алады"], answer: 1,
+          explain: "Дұрыс! Халқымыз табалдырықты баспай, аттап өтуді әдепке санаған." },
+        { type: "opts", text: "Шаңырақ нені білдіреді?",
+          opts: ["Тек терезе", "Отбасының, үйдің, елдің белгісі", "Ойыншық"], answer: 1,
+          explain: "Дұрыс! Шаңырақ — отбасы мен ұрпақ сабақтастығының белгісі. Ол Қазақстанның елтаңбасында да бейнеленген." },
+      ];
+      function show() {
+        const Q = QS[q], box = RB.$("#quiz");
+        if (Q.type === "plan") {
+          box.innerHTML = `<h3>❓ ${q + 1}/${QS.length}. ${Q.text}</h3>
+          <svg class="plan" viewBox="0 0 300 300">
+            <circle cx="150" cy="150" r="140" fill="#fff6e5" stroke="#a8642e" stroke-width="6"/>
+            <path class="zone" data-z="tor" d="M150 150 L51 51 A140 140 0 0 1 249 51 Z" fill="#ffe9c4" stroke="#d6c4a0" stroke-width="2"/>
+            <path class="zone" data-z="right" d="M150 150 L249 51 A140 140 0 0 1 249 249 Z" fill="#fff6e5" stroke="#d6c4a0" stroke-width="2"/>
+            <path class="zone" data-z="door" d="M150 150 L249 249 A140 140 0 0 1 51 249 Z" fill="#fff6e5" stroke="#d6c4a0" stroke-width="2"/>
+            <path class="zone" data-z="left" d="M150 150 L51 249 A140 140 0 0 1 51 51 Z" fill="#fff6e5" stroke="#d6c4a0" stroke-width="2"/>
+            <circle cx="150" cy="150" r="16" fill="#e5484d"/><text x="150" y="155" text-anchor="middle" font-size="12" fill="#fff" font-weight="900">ошақ</text>
+            <rect x="128" y="282" width="44" height="14" rx="4" fill="#e5484d"/><text x="150" y="276" text-anchor="middle" font-size="14" font-weight="900" fill="#7a4419">ЕСІК</text>
+            <text x="150" y="70" text-anchor="middle" font-size="22">⬆</text>
+          </svg>`;
+          RB.$$(".zone", box).forEach((z) => (z.onclick = () => answer(z.dataset.z === Q.answer)));
+        } else {
+          box.innerHTML = `<h3>❓ ${q + 1}/${QS.length}. ${Q.text}</h3>` +
+            Q.opts.map((o, i) => `<button class="btn ghost quiz-opt" data-i="${i}">${o}</button>`).join("");
+          RB.$$(".quiz-opt", box).forEach((b) => (b.onclick = () => answer(+b.dataset.i === Q.answer)));
+        }
+      }
+      function answer(ok) {
+        const Q = QS[q];
+        if (!ok) { mistakes++; RB.sound("fail"); RB.toast("Қайта ойланып көр 🤔"); return; }
+        RB.sound("ok");
+        RB.modal({ title: "Дұрыс! ✅", text: Q.explain, char: "ata", buttons: [{ label: "Әрі қарай", cls: "green", onClick: () => {
+          q++;
+          if (q < QS.length) show();
+          else RB.finishLevel({ game: "kiiz", level: 3, total: LEVELS.length, stars: mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1, char: "ata",
+            text: "Сен киіз үйді тігіп қана қоймай, оның ішкі дәстүрін де білесің!", proverb: "Үлкенге — құрмет, кішіге — ізет.",
+            onRetry: () => load(3), onNext: () => {} });
+        } }] });
+      }
+      show();
+    }
+
+    RB.$("#run").onclick = build;
+    RB.$("#clear").onclick = () => { if (!busy) { chosen = []; setLayers([]); render(); } };
+    load(1);
+  });
+  </script>
+</body>
+</html>

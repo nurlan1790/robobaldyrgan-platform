@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тоғызқұмалақ — РобоБалдырған</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .tboard { background: linear-gradient(180deg, #b87436, #a8642e); border: 6px solid var(--wood-dark); border-radius: 26px; padding: 12px; box-shadow: var(--shadow); }
+    .trow { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+    .kazan { display: flex; justify-content: space-between; align-items: center; background: var(--wood-dark); color: #fff6e5; border-radius: 16px; margin: 10px 0; padding: 8px 14px; font-weight: 900; }
+    .kazan .score { background: #fff6e5; color: var(--wood-dark); border-radius: 999px; padding: 2px 14px; font-size: 1.2rem; }
+    .otau { background: #7a4419; border-radius: 16px; aspect-ratio: .7; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 2px; cursor: pointer; border: 3px solid transparent; transition: transform .15s, border-color .15s, background .2s; position: relative; }
+    .otau:hover { transform: translateY(-2px); }
+    .otau.mine { cursor: pointer; }
+    .otau.disabled { cursor: default; }
+    .otau.flash { background: #e8a400; }
+    .otau.hl { border-color: var(--gold); }
+    .otau.good { background: var(--green-dark); }
+    .otau.bad { background: var(--red-dark); }
+    .otau .cnt { font-weight: 900; color: #fff6e5; font-size: 1rem; }
+    .otau .stones { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-content: center; flex: 1; padding: 2px; }
+    .otau .stones i { width: 9px; height: 9px; border-radius: 50%; background: #fff6e5; box-shadow: inset -2px -2px 0 rgba(0,0,0,.15); display: block; }
+    .otau .lbl { font-size: .7rem; color: #f3e2c0; font-weight: 800; }
+    .algo { background: var(--felt); border-radius: 16px; padding: 10px 16px; font-weight: 700; }
+    .algo ol { margin: 6px 0 0; padding-left: 22px; }
+    .algo li.cur { background: #fff1d0; border-radius: 8px; font-weight: 900; }
+    .side-label { font-weight: 900; color: #fff6e5; text-align: center; margin: 2px 0 6px; font-size: .9rem; }
+    @media (max-width: 560px) { .trow { gap: 3px; } .tboard { padding: 6px; border-width: 4px; } .otau { border-radius: 10px; padding: 4px 1px; } .otau .stones i { width: 5px; height: 5px; } .otau .cnt { font-size: .8rem; } .kazan { font-size: .8rem; padding: 6px 8px; } }
+  </style>
+</head>
+<body class="game-page" data-base="../">
+  <div id="site-header"></div>
+  <main class="container">
+    <div class="game-head">
+      <a class="back" href="../index.html#games">← Ойындар</a>
+      <h1>🧠 Тоғызқұмалақ</h1>
+      <div class="level-bar" id="levels"></div>
+    </div>
+    <div class="value-banner"><span class="ico">🧠</span><span>Құндылық: <b>ақыл-парасат пен сабырлылық</b>. Тоғызқұмалақ — ойлау мен есепті дамытатын ұлттық зияткерлік ойын. Әр жүріс — шағын алгоритм!</span></div>
+    <div class="game-layout">
+      <div class="panel">
+        <div class="tboard">
+          <div class="side-label">🤖 Балдырған-бот</div>
+          <div class="trow" id="top"></div>
+          <div class="kazan"><span>🤖 Қазан: <span class="score" id="k1">0</span></span><span id="turn"></span><span>Сенің қазаның: <span class="score" id="k0">0</span></span></div>
+          <div class="trow" id="bottom"></div>
+          <div class="side-label" style="margin-top:6px">🙂 Сен</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="task-box" id="task"></div>
+        <div class="algo">
+          <b>📜 Жүріс алгоритмі</b>
+          <ol id="algo">
+            <li>Өз отауыңдағы құмалақтың бәрін ал.</li>
+            <li>Біріншісін сол отаудың өзіне сал (отауда 1 құмалақ болса — келесі отауға сал).</li>
+            <li>Қалғанын сағат тіліне қарсы бір-бірден сал.</li>
+            <li>Соңғы құмалақ қарсыластың отауына түсіп, ондағы сан <b>жұп</b> болса — бәрін қазаныңа ал!</li>
+          </ol>
+        </div>
+        <p id="qinfo" style="font-weight:900;margin:14px 0 4px"></p>
+        <div class="controls" id="ctrls"></div>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/game-kit.js"></script>
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    let level = 1, board = [], kazan = [0, 0], mode = "", locked = false, q = 0, mistakes = 0, current = null;
+    const TASKS = [
+      "Ата: «Болжап көр! Мен көрсеткен отаудан жүрсек, <b>соңғы құмалақ</b> қай отауға түседі? Сол отауды бас.»",
+      "Ата: «Енді ұтып алуды үйренейік. Сенің қай отауыңнан жүрсең, қарсыластың құмалағын ұтып аласың? Сол отауды бас.»",
+      "Ата: «Нағыз ойын! Балдырған-ботпен ойна. Әр отауда 5 құмалақ, қазанына 46-дан көп жинаған жеңеді.»",
+    ];
+
+    function sow(b, i) {
+      const n = b[i], seq = [];
+      b[i] = 0;
+      if (n === 1) { const p = (i + 1) % 18; b[p]++; seq.push(p); }
+      else for (let k = 0; k < n; k++) { const p = (i + k) % 18; b[p]++; seq.push(p); }
+      return seq;
+    }
+    function simulate(b, i, side) {
+      const c = b.slice(), seq = sow(c, i), last = seq[seq.length - 1];
+      const opp = side === 0 ? last >= 9 : last < 9;
+      const cap = opp && c[last] % 2 === 0 ? c[last] : 0;
+      return { seq, last, cap };
+    }
+    const label = (j) => (j < 9 ? `сенің ${j + 1}-отауың` : `роботтың ${j - 8}-отауы`);
+
+    function otauHtml(j) {
+      const n = board[j];
+      const dots = n <= 15 ? "<i></i>".repeat(n) : "<i></i>".repeat(12) + "…";
+      return `<div class="otau" data-j="${j}"><span class="cnt">${n}</span><span class="stones">${dots}</span><span class="lbl">${j < 9 ? j + 1 : j - 8}</span></div>`;
+    }
+    function draw() {
+      const top = []; for (let j = 17; j >= 9; j--) top.push(otauHtml(j));
+      const bot = []; for (let j = 0; j < 9; j++) bot.push(otauHtml(j));
+      RB.$("#top").innerHTML = top.join(""); RB.$("#bottom").innerHTML = bot.join("");
+      RB.$("#k0").textContent = kazan[0]; RB.$("#k1").textContent = kazan[1];
+      RB.$$(".otau").forEach((o) => (o.onclick = () => click(+o.dataset.j)));
+      if (current !== null) cell(current).classList.add("hl");
+    }
+    const cell = (j) => RB.$(`.otau[data-j="${j}"]`);
+    const algoStep = (k) => RB.$$("#algo li").forEach((li, i) => li.classList.toggle("cur", i === k));
+
+    async function animateMove(i, side) {
+      locked = true;
+      const n = board[i];
+      algoStep(0); cell(i).classList.add("flash"); await RB.sleep(450);
+      const seq = sow(board, i);
+      const save = seq.slice();
+      // қадамдап көрсету
+      const shown = board.slice();
+      seq.forEach((p) => shown[p]--);
+      shown[i] = 0;
+      const real = board; board = shown; draw();
+      for (let s = 0; s < save.length; s++) {
+        algoStep(s === 0 ? 1 : 2);
+        board[save[s]]++; draw(); cell(save[s]).classList.add("flash"); RB.sound("step");
+        await RB.sleep(Math.max(120, 380 - n * 12));
+      }
+      board = real;
+      const last = save[save.length - 1];
+      const opp = side === 0 ? last >= 9 : last < 9;
+      let cap = 0;
+      algoStep(3);
+      if (opp && board[last] % 2 === 0) { cap = board[last]; kazan[side] += cap; board[last] = 0; RB.sound("hit"); }
+      draw(); if (cap) cell(last).classList.add("good");
+      await RB.sleep(500); algoStep(-1);
+      locked = false;
+      return { last, cap };
+    }
+
+    /* ---------- 1-деңгей: болжау ---------- */
+    function newPredict() {
+      board = Array.from({ length: 18 }, () => Math.floor(Math.random() * 6) + 1);
+      kazan = [0, 0];
+      current = Math.floor(Math.random() * 9);
+      board[current] = 2 + Math.floor(Math.random() * 8);
+      draw();
+      RB.$("#qinfo").innerHTML = `Сұрақ ${q + 1}/4: ${current + 1}-отауыңда <b>${board[current]}</b> құмалақ бар (сары жақтау). Соңғы құмалақ қайда түседі?`;
+    }
+    /* ---------- 2-деңгей: ұтып алу ---------- */
+    function newCapture() {
+      for (let t = 0; t < 500; t++) {
+        board = Array.from({ length: 18 }, () => Math.floor(Math.random() * 7) + 1);
+        const goods = []; for (let i = 0; i < 9; i++) if (simulate(board, i, 0).cap > 0) goods.push(i);
+        if (goods.length === 1) break;
+      }
+      kazan = [0, 0]; current = null; draw();
+      RB.$("#qinfo").innerHTML = `Сұрақ ${q + 1}/4: Ұтып алатын жалғыз жүріс бар. Қай отауың?`;
+    }
+
+    async function click(j) {
+      if (locked) return;
+      if (mode === "predict") {
+        const res = simulate(board, current, 0);
+        const ok = j === res.last;
+        if (!ok) mistakes++;
+        RB.sound(ok ? "ok" : "fail");
+        cell(j).classList.add(ok ? "good" : "bad");
+        await animateMove(current, 0);
+        cell(res.last).classList.add("good");
+        RB.toast(ok ? "Дұрыс болжадың! 🎯" : `Соңғы құмалақ — ${label(res.last)}.`);
+        await RB.sleep(1200); next();
+      } else if (mode === "capture") {
+        if (j >= 9) return RB.toast("Тек өз отауыңнан (төменгі қатар) жүре аласың");
+        if (!board[j]) return RB.toast("Бұл отау бос");
+        const res = simulate(board, j, 0);
+        if (!res.cap) mistakes++;
+        await animateMove(j, 0);
+        RB.toast(res.cap ? `Жарайсың! ${res.cap} құмалақ ұттың 🎉` : `Соңғы құмалақ ${label(res.last)} түсті — ${res.last < 9 ? "өз отауың" : "тақ сан"}, ұту жоқ.`);
+        await RB.sleep(1200); next();
+      } else if (mode === "play") {
+        if (j >= 9) return RB.toast("Сен төменгі қатардан жүресің 🙂");
+        if (!board[j]) return RB.toast("Бұл отау бос");
+        RB.$("#turn").textContent = "Сенің жүрісің…";
+        await animateMove(j, 0);
+        if (await checkEnd()) return;
+        RB.$("#turn").textContent = "🤖 ойлануда…"; locked = true; await RB.sleep(600); locked = false;
+        // Робот: ең көп ұтатын жүрісті таңдайды (кейде кездейсоқ)
+        let best = -1, bestCap = -1;
+        for (let i = 9; i < 18; i++) if (board[i]) {
+          const c = simulate(board, i, 1).cap + Math.random() * 1.5;
+          if (c > bestCap) { bestCap = c; best = i; }
+        }
+        if (best >= 0) { current = null; await animateMove(best, 1); }
+        if (await checkEnd()) return;
+        RB.$("#turn").textContent = "Сенің кезегің ✋";
+      }
+    }
+    function next() {
+      q++;
+      if (q < 4) return mode === "predict" ? newPredict() : newCapture();
+      const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+      RB.finishLevel({ game: "togyz", level, total: 3, stars, char: "ata",
+        text: mode === "predict" ? `Сен алгоритмді ойша орындауды үйрендің! Қате саны: ${mistakes}.` : `Енді сен ұтып алу ережесін білесің! Қате саны: ${mistakes}.`,
+        proverb: "Ақыл — тозбайтын тон, білім — таусылмайтын кен.", onNext: () => load(level + 1), onRetry: () => load(level) });
+    }
+    async function checkEnd() {
+      const mineEmpty = board.slice(0, 9).every((x) => !x), botEmpty = board.slice(9).every((x) => !x);
+      if (kazan[0] > 45 || kazan[1] > 45 || mineEmpty || botEmpty) {
+        // қалған құмалақтар иесіне
+        kazan[0] += board.slice(0, 9).reduce((a, b) => a + b, 0);
+        kazan[1] += board.slice(9).reduce((a, b) => a + b, 0);
+        board = board.map(() => 0); draw();
+        const win = kazan[0] > kazan[1];
+        if (win) {
+          RB.finishLevel({ game: "togyz", level: 3, total: 3, stars: kazan[0] - kazan[1] >= 10 ? 3 : 2, char: "ata",
+            text: `Жеңдің! Есеп ${kazan[0]} : ${kazan[1]}. Ақылың мен сабырың жеңіске жеткізді.`, proverb: "Ақыл — тозбайтын тон, білім — таусылмайтын кен.",
+            onRetry: () => load(3), onNext: () => {} });
+        } else {
+          RB.sound("fail");
+          RB.modal({ title: kazan[0] === kazan[1] ? "Тең түсті! 🤝" : "Бұл жолы робот жеңді", char: "ata",
+            text: `Есеп ${kazan[0]} : ${kazan[1]}. Жеңіліс — сабақ. Әр жүрістен бұрын құмалақ қайда түсетінін санап көр!`,
+            buttons: [{ label: "Қайта ойнау", cls: "green", onClick: () => load(3) }] });
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function load(n) {
+      level = n; q = 0; mistakes = 0; locked = false; current = null;
+      RB.levelBar(RB.$("#levels"), "togyz", 3, level, load);
+      RB.task(RB.$("#task"), "ata", TASKS[n - 1]);
+      RB.$("#ctrls").innerHTML = "";
+      RB.$("#turn").textContent = "";
+      if (n === 1) { mode = "predict"; newPredict(); }
+      else if (n === 2) { mode = "capture"; newCapture(); }
+      else {
+        mode = "play"; board = Array(18).fill(5); kazan = [0, 0]; draw();
+        RB.$("#qinfo").textContent = "Сен бастайсың: төменгі қатардағы кез келген отауды бас.";
+        RB.$("#turn").textContent = "Сенің кезегің ✋";
+        RB.$("#ctrls").innerHTML = `<button class="btn ghost small" id="restart">↺ Жаңа ойын</button>`;
+        RB.$("#restart").onclick = () => load(3);
+      }
+    }
+    load(1);
+  });
+  </script>
+</body>
+</html>

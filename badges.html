@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Менің белгілерім — РобоБалдырған</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="badges.html">
+  <div id="site-header"></div>
+  <section class="bg-sky" style="padding-top:40px">
+    <div class="container">
+      <div class="section-title">
+        <span class="kicker">Жетістіктер</span>
+        <h1>Менің белгілерім</h1>
+        <p>Әр ойынның барлық деңгейін өтсең — құндылық белгісін аласың. Барлық белгіні жинасаң — «Батыр бағдарламашы» атанасың!</p>
+      </div>
+      <div class="info-card center" style="max-width:520px;margin:0 auto 30px">
+        <div style="width:140px;margin:0 auto" data-char="bot"></div>
+        <h2 id="totalStars">⭐ 0</h2>
+        <p id="rank" style="font-weight:900"></p>
+      </div>
+      <div class="badge-grid" id="badges"></div>
+      <p class="center" style="margin-top:30px"><button class="btn ghost small" id="reset">↺ Прогресті тазалау</button></p>
+    </div>
+  </section>
+  <div id="site-footer"></div>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/games-list.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      function draw() {
+        let full = 0;
+        RB.$("#badges").innerHTML = RB.GAMES.map(g => {
+          const p = RB.progress.get(g.id), done = Object.keys(p).length >= g.levels;
+          if (done) full++;
+          return `<a class="badge ${done ? "got" : ""}" href="games/${g.file}" style="text-decoration:none;color:inherit">
+            <div class="medal">${g.icon}</div>${g.badge}<br><span class="muted">⭐ ${RB.progress.stars(g.id)}/${g.levels * 3}</span></a>`;
+        }).join("");
+        const t = RB.progress.total();
+        RB.$("#totalStars").textContent = "⭐ " + t;
+        RB.$("#rank").textContent = full === RB.GAMES.length ? "🏆 Батыр бағдарламашы!" :
+          t >= 40 ? "🥈 Шебер шабандоз" : t >= 15 ? "🥉 Талапты балдырған" : t > 0 ? "🌱 Жас балдырған" : "Алғашқы ойынды бастаймыз ба?";
+      }
+      draw();
+      RB.$("#reset").onclick = () => RB.modal({ title: "Прогресті тазалау керек пе?", text: "Барлық жұлдыз бен белгі өшеді.", char: "bot",
+        buttons: [{ label: "Жоқ", cls: "ghost" }, { label: "Иә, тазала", cls: "", onClick: () => { RB.progress.reset(); draw(); } }] });
+    });
+  </script>
+</body>
+</html>

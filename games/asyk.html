@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Асық ату — РобоБалдырған</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .board.asyk-board { background: #c8a36a; }
+    .asyk-board .cell { background: #e8d3a2; }
+    .asyk-board .cell:nth-child(odd) { background: #e2cb96; }
+    .dir-arrow { position: absolute; top: -10%; left: 50%; width: 34%; margin-left: -17%; transition: transform .3s; z-index: 2; }
+    .actor .botwrap { width: 88%; height: 88%; }
+    .target-switch { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .target-switch .btn.on { outline: 4px solid var(--sky); }
+  </style>
+</head>
+<body class="game-page" data-base="../">
+  <div id="site-header"></div>
+  <main class="container">
+    <div class="game-head">
+      <a class="back" href="../index.html#games">← Ойындар</a>
+      <h1>🦴 Асық ату</h1>
+      <div class="level-bar" id="levels"></div>
+    </div>
+    <div class="value-banner"><span class="ico">🦴</span><span>Құндылық: <b>достық пен әділдік</b>. Асық — ата-бабамыздың ойыны. Ол дәлдікке, шыдамдылыққа және адал ойнауға үйретеді.</span></div>
+
+    <div class="game-layout">
+      <div class="panel">
+        <div class="board asyk-board" id="board"></div>
+        <p class="muted" style="font-weight:800;margin:12px 0 0">🤖 робот көрсеткі жаққа қарап тұр · «Ат» — алдындағы асықты құлатады · асыққа соқтығыспа!</p>
+      </div>
+      <div class="panel">
+        <div class="task-box" id="task"></div>
+        <div class="target-switch" id="targetSwitch">
+          <span style="font-weight:900;align-self:center">Блокты қайда қосамыз?</span>
+          <button class="btn small ghost on" data-t="main">📜 Бағдарламаға</button>
+          <button class="btn small ghost" data-t="loop">🔁 «Қайтала» ішіне</button>
+        </div>
+        <div class="palette" id="palette"></div>
+        <h3>📜 Бағдарлама <span class="muted" id="count" style="font-size:1rem"></span></h3>
+        <div class="program empty" id="program" data-empty="Блоктарды басып қос…"></div>
+        <div class="loop-box" id="loopBox">
+          <div class="loop-head">🔁 Қайтала
+            <span class="counter"><button id="minus">−</button><span id="loopCount">2</span><button id="plus">+</button></span> рет:
+          </div>
+          <div class="program empty" id="loopBody" data-empty="Қайталанатын блоктарды осында қос…"></div>
+        </div>
+        <div class="controls">
+          <button class="btn green" id="run">▶ Бастау</button>
+          <button class="btn ghost" id="reset">↺ Басына</button>
+          <button class="btn ghost" id="clear">🗑 Тазалау</button>
+        </div>
+        <p class="limit-note" id="limitNote"></p>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/game-kit.js"></script>
+  <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // S — робот (оңға қарап), A — асық, # — кедергі
+    const LEVELS = [
+      { map: ["S.A.."], dir: 1, maxMain: 6, target: 2, loop: false,
+        task: "Сәлем, мен Айарумын! Роботты бір қадам алға жүргізіп, асықты ат. Тек екі блок керек!" },
+      { map: ["S.A.A.A"], dir: 1, maxMain: 5, target: 4, loop: true,
+        task: "Үш асық бар, ал бағдарламаға тек 5 блок сияды. «Қайтала» блогын қолдан: бір әрекетті бірнеше рет қайталайды!" },
+      { map: ["S.#", ".#.", "A.."], dir: 1, maxMain: 5, target: 3, loop: false,
+        task: "Асық төменде тұр. Роботты бұр! «Оңға бұрыл» робот үшін қай жақ екенін ойла — ол көрсеткі жаққа қарап тұр." },
+      { map: ["S.A..", ".###.", "A###A", ".###.", "..A.."], dir: 1, maxMain: 4, target: 7, loop: true, maxLoop: 6,
+        task: "Асықтар алаңның төрт жағында. Бір жағын өту бағдарламасын жаз да, оны 4 рет қайтала!" },
+      { map: ["....#", "...A.", "..A..", ".A...", "S...."], dir: 0, maxMain: 3, target: 6, loop: true, maxLoop: 5,
+        task: "Баспалдақ! Робот жоғары қарап тұр. Бір «баспалдақты» өтуді ойлап тап та, қайтала." },
+      { map: ["S.....", ".AAAAA"], dir: 1, maxMain: 3, target: 5, loop: true, maxLoop: 4,
+        task: "Соңғы сын! Робот жоғарғы қатармен жүріп, астындағы бес асықты құлатуы керек. Бұрылып атқан соң, қайта бұрылуды ұмытпа!" },
+    ];
+    const DIRV = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // жоғары, оң, төмен, сол
+    const COMMANDS = {
+      fwd: { label: "Алға", icon: "⬆", cls: "b-move" },
+      left: { label: "Солға бұрыл", icon: "↺", cls: "b-turn" },
+      right: { label: "Оңға бұрыл", icon: "↻", cls: "b-turn" },
+      shoot: { label: "Ат", icon: "🎯", cls: "b-act" },
+      loop: { label: "Қайтала", icon: "🔁", cls: "b-loop" },
+    };
+    const PROVERBS = ["Досы көпті жау алмайды.", "Еңбек етсең ерінбей, тояды қарның тіленбей. (Абай)", "Бірлік бар жерде — тірлік бар."];
+
+    let level = 1, grid, bot, editor, running = false, st;
+
+    editor = new RB.Editor({
+      commands: COMMANDS, main: RB.$("#program"), palette: RB.$("#palette"),
+      loop: { box: RB.$("#loopBox"), body: RB.$("#loopBody"), countEl: RB.$("#loopCount") },
+      maxMain: 6, maxLoop: 4,
+      onChange: () => editor && (RB.$("#count").textContent = `(барлығы ${editor.blockCount()} блок)`),
+    });
+    RB.$("#minus").onclick = () => { editor.loopCount = Math.max(2, editor.loopCount - 1); editor.render(); };
+    RB.$("#plus").onclick = () => { editor.loopCount = Math.min(9, editor.loopCount + 1); editor.render(); };
+    RB.$$("#targetSwitch .btn").forEach((b) => (b.onclick = () => {
+      RB.$$("#targetSwitch .btn").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on"); editor.setTarget(b.dataset.t);
+    }));
+
+    const arrowSvg = `<svg class="dir-arrow" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#ffc627" stroke="#e8a400" stroke-width="3"/><path d="M20 8 L31 24 H24 V32 H16 V24 H9 Z" fill="#1e2a4a"/></svg>`;
+
+    function load(n) {
+      level = n; running = false;
+      const L = LEVELS[n - 1];
+      RB.levelBar(RB.$("#levels"), "asyk", LEVELS.length, level, load);
+      RB.task(RB.$("#task"), "ayaru", L.task);
+      editor.o.maxMain = L.maxMain; editor.o.maxLoop = L.maxLoop || 4; editor.loopCount = 2;
+      editor.buildPalette(L.loop ? ["fwd", "left", "right", "shoot", "loop"] : ["fwd", "left", "right", "shoot"]);
+      RB.$("#loopBox").classList.toggle("hidden", !L.loop);
+      RB.$("#targetSwitch").classList.toggle("hidden", !L.loop);
+      RB.$$("#targetSwitch .btn").forEach((x, i) => x.classList.toggle("on", i === 0));
+      editor.target = "main";
+      RB.$("#limitNote").textContent = `Бағдарламаға ең көбі ${L.maxMain} блок сияды.` + (L.loop ? ` «Қайтала» ішіне — ${editor.o.maxLoop} блок.` : "") + ` Үш жұлдыз үшін: ${L.target} блок.`;
+      if (grid) grid.destroy();
+      grid = new RB.Grid(RB.$("#board"), L.map);
+      L.map.forEach((r, y) => [...r].forEach((ch, x) => {
+        const c = grid.cell(x, y);
+        if (ch === "#") c.innerHTML = RB.ICONS.rock;
+      }));
+      bot = grid.addActor(`<div class="botwrap">${RB.char("bot")}</div>${arrowSvg}`);
+      editor.clear();
+      reset();
+    }
+
+    function reset() {
+      const L = LEVELS[level - 1];
+      let s;
+      L.map.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "S") s = [x, y]; }));
+      st = { x: s[0], y: s[1], d: L.dir, asyks: new Set() };
+      L.map.forEach((r, y) => [...r].forEach((ch, x) => {
+        if (ch === "A") {
+          st.asyks.add(x + "," + y);
+          const red = (x + y) % 3 === 0;
+          grid.cell(x, y).innerHTML = `<div style="width:80%;height:80%">${RB.char("asyk", red ? "#e5484d" : "#f3e2c0", red ? "#b8282e" : "#a8642e")}</div>`;
+        }
+      }));
+      requestAnimationFrame(() => { grid.place(bot.el, st.x, st.y, 0, false, true); turnArrow(); });
+      editor.highlight(null);
+    }
+    function turnArrow() { const a = bot.el.querySelector(".dir-arrow"); if (a) a.style.transform = `rotate(${st.d * 90}deg)`; }
+
+    async function crash(msg) {
+      bot.el.classList.add("shake"); RB.sound("fail");
+      await RB.sleep(450); bot.el.classList.remove("shake");
+      RB.modal({ title: "Ой! 😮", text: msg, char: "ayaru", buttons: [{ label: "Түзетемін", cls: "green", onClick: reset }] });
+    }
+
+    async function run() {
+      if (running) return;
+      if (!editor.main.length) { RB.toast("Алдымен бағдарлама құрастыр! 🧩"); return; }
+      if (editor.main.includes("loop") && !editor.loopBody.length) { RB.toast("«Қайтала» блогының іші бос! Ішіне блок қос 🔁"); return; }
+      running = true; reset(); await RB.sleep(250);
+      const steps = editor.flatten();
+      if (steps.length > 80) { running = false; RB.toast("Тым ұзын бағдарлама!"); return; }
+      for (const s of steps) {
+        editor.highlight(s);
+        if (s.cmd === "left" || s.cmd === "right") {
+          st.d = (st.d + (s.cmd === "left" ? 3 : 1)) % 4; turnArrow(); RB.sound("step"); await RB.sleep(340);
+        } else if (s.cmd === "fwd") {
+          const nx = st.x + DIRV[st.d][0], ny = st.y + DIRV[st.d][1];
+          if (!grid.inside(nx, ny)) { running = false; return crash("Робот алаңнан шығып кетті! Бұрылуды немесе қайталау санын тексер."); }
+          if (grid.at(nx, ny) === "#") { running = false; return crash("Робот тасқа соқтығысты 🪨"); }
+          if (st.asyks.has(nx + "," + ny)) { running = false; return crash("Робот асыққа соқтығысты! Алдымен оны «Ат» блогымен құлату керек."); }
+          st.x = nx; st.y = ny; grid.place(bot.el, nx, ny, 0, false); RB.sound("step"); await RB.sleep(380);
+        } else if (s.cmd === "shoot") {
+          const tx = st.x + DIRV[st.d][0], ty = st.y + DIRV[st.d][1], k = tx + "," + ty;
+          if (st.asyks.has(k)) {
+            st.asyks.delete(k); RB.sound("hit");
+            const a = grid.cell(tx, ty).firstElementChild; if (a) a.classList.add("fly-away");
+          } else { RB.sound("click"); RB.toast("Бос атыс — алдыңда асық жоқ 🙈", 1400); }
+          await RB.sleep(420);
+        }
+      }
+      editor.highlight(null);
+      running = false;
+      const L = LEVELS[level - 1];
+      if (st.asyks.size === 0) {
+        const used = editor.blockCount();
+        const stars = used <= L.target ? 3 : used <= L.target + 2 ? 2 : 1;
+        RB.finishLevel({ game: "asyk", level, total: LEVELS.length, stars, char: "ayaru",
+          text: stars === 3 ? `Мерген екенсің! Барлық асық құлады, небәрі ${used} блок.` : `Асықтың бәрі құлады! Сен ${used} блок қолдандың. ${L.target} блокпен шешуге болады — «Қайтала» көмектеседі.`,
+          proverb: PROVERBS[(level - 1) % PROVERBS.length],
+          onNext: () => load(level + 1), onRetry: reset });
+      } else {
+        RB.sound("fail"); RB.toast(`Әлі ${st.asyks.size} асық тұр. Бағдарламаны жалғастыр!`);
+      }
+    }
+
+    RB.$("#run").onclick = run;
+    RB.$("#reset").onclick = () => !running && reset();
+    RB.$("#clear").onclick = () => !running && (editor.clear(), reset());
+    load(1);
+  });
+  </script>
+</body>
+</html>
